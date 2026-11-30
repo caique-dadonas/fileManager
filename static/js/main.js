@@ -64,6 +64,17 @@
       row.querySelector("[data-row-next]")?.addEventListener("click", () => scroll(1));
     });
 
+    // Confirmação antes de ações destrutivas
+    document.querySelectorAll("form[data-confirm]").forEach((form) => {
+      form.addEventListener("submit", (e) => { if (!window.confirm(form.dataset.confirm)) e.preventDefault(); });
+    });
+    document.querySelectorAll("[data-confirm-toggle]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        document.querySelector("[data-confirm-panel]")?.classList.toggle("is-hidden");
+      });
+    });
+
     // Favoritar (vídeos e fotos)
     document.querySelectorAll("[data-favorite]").forEach((btn) => {
       btn.addEventListener("click", async () => {

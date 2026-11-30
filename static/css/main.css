@@ -793,3 +793,30 @@ select.input option { background: #1b1d1c; }
   }
   .viewer.is-info-open .viewer__info { transform: none; }
 }
+
+/* =========================================================
+   Lixeira
+   ========================================================= */
+.trash-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.trash-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.trash-item__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: rgba(0,0,0,.25); color: var(--muted); flex-shrink: 0; }
+.trash-item__info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.trash-item__info strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trash-item__info small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trash-item__actions { display: flex; gap: 6px; align-items: center; }
+.trash-item__actions form { margin: 0; }
+.confirm-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px; margin-bottom: 16px;
+  border-radius: var(--radius); background: rgba(255, 90, 95, .1); border: 1px solid rgba(255, 90, 95, .35);
+}
+.confirm-bar form { margin: 0; }
+@media (max-width: 900px) {
+  .nav__item--desktop { display: none; }
+  .trash-item { flex-wrap: wrap; }
+  .trash-item__actions { width: 100%; justify-content: flex-end; }
+}

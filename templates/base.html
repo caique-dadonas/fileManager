@@ -35,6 +35,9 @@
         <a class="nav__item{% if nav == 'upload' %} is-active{% endif %}" href="{% url 'library:video_upload' %}">
           {% include "partials/icon.html" with name="upload" %}<span>Enviar</span>
         </a>
+        <a class="nav__item nav__item--desktop{% if nav == 'trash' %} is-active{% endif %}" href="{% url 'library:trash' %}">
+          {% include "partials/icon.html" with name="trash" %}<span>Lixeira</span>
+        </a>
       </nav>
 
       {% if sidebar_recent %}
@@ -71,6 +74,7 @@
               </span>
             </button>
             <div class="user__menu" data-dropdown-menu>
+              <a href="{% url 'library:trash' %}">{% include "partials/icon.html" with name="trash" %}Lixeira</a>
               <a href="{% url 'accounts:password_change' %}">{% include "partials/icon.html" with name="key" %}Alterar senha</a>
               {% if user.is_staff %}
               <a href="{% url 'admin:index' %}">{% include "partials/icon.html" with name="settings" %}Administração</a>

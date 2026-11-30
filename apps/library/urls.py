@@ -26,6 +26,11 @@ urlpatterns = [
     path("videos/<int:pk>/favorito/", views.video_favorite, name="video_favorite"),
     path("videos/<int:pk>/status/", views.video_status, name="video_status"),
     path("videos/<int:pk>/converter/", views.video_convert, name="video_convert"),
+    # Lixeira
+    path("lixeira/", views.trash_list, name="trash"),
+    path("lixeira/esvaziar/", views.trash_empty, name="trash_empty"),
+    path("lixeira/<str:batch_id>/restaurar/", views.trash_restore, name="trash_restore"),
+    path("lixeira/<str:batch_id>/excluir/", views.trash_purge, name="trash_purge"),
     # Fotos
     path("fotos/enviar/", photo_views.photo_upload, name="photo_upload"),
     path("fotos/status/", photo_views.photo_status, name="photo_status"),

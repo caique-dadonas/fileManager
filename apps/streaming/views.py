@@ -28,6 +28,8 @@ def protected_media(request, path):
     target = (root / path).resolve()
     if root not in target.parents or not target.is_file():
         raise Http404
+    if Path(path).parts[0] == settings.TRASH_DIR:  # lixeira não é servida
+        raise Http404
     response = ranged_file_response(request, str(target))
     response["Cache-Control"] = "private, max-age=86400"
     return response

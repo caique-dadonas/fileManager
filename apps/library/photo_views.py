@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .forms import PhotoEditForm, PhotoUploadForm
 from .models import Photo
+from .services.files import move_file_to_folder
 from .services.photos import is_image
 
 PHOTO_ORDER = ("taken_at", "title", "pk")
@@ -86,9 +87,13 @@ def photo_upload(request):
 @login_required
 def photo_edit(request, pk):
     photo = get_object_or_404(Photo, pk=pk)
+    old_folder_id = photo.folder_id
     form = PhotoEditForm(request.POST or None, instance=photo)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        photo = form.save(commit=False)
+        if photo.folder_id != old_folder_id:
+            move_file_to_folder(photo.file, photo.folder)  # move o arquivo real
+        photo.save()
         messages.success(request, "Foto atualizada.")
         return redirect(photo)
     return render(request, "library/photo_edit.html", {"form": form, "photo": photo})
@@ -101,16 +106,14 @@ def photo_delete(request, pk):
         _, next_id, _, _ = _neighbors(photo)
         folder = photo.folder
         photo.delete()
-        messages.success(request, "Foto removida.")
+        messages.success(request, "Foto movida para a lixeira.")
         if next_id:
             return redirect("library:photo_detail", pk=next_id)
         return redirect(_folder_url(folder))
-    warning = (
-        "O registro será removido, mas o arquivo original na biblioteca é mantido (será reimportado no próximo scan)."
-        if photo.is_library_file else "O arquivo da imagem será apagado definitivamente."
-    )
     return render(request, "library/confirm_delete.html", {
-        "object": photo, "warning": warning, "cancel_url": photo.get_absolute_url(),
+        "object": photo,
+        "warning": "O arquivo será movido para a Lixeira, de onde pode ser restaurado.",
+        "cancel_url": photo.get_absolute_url(),
     })
 
 

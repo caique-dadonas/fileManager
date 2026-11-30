@@ -15,6 +15,7 @@ from django.conf import settings
 from django.db import transaction
 
 from ..models import Video
+from .files import available_path, move_to_trash, rel
 from .media import probe_duration
 
 logger = logging.getLogger(__name__)
@@ -124,12 +125,12 @@ def run_ffmpeg(cmd, duration, on_progress):
 
 # ---------------------------------------------------------------- Conversão
 def convert_video(video):
-    src = video.file.path
-    out_dir = Path(settings.MEDIA_ROOT) / settings.CONVERTED_SUBDIR
-    out_dir.mkdir(parents=True, exist_ok=True)
-    final_name = f"{settings.CONVERTED_SUBDIR}/video_{video.pk}_{int(time.time())}.mp4"
-    final_path = Path(settings.MEDIA_ROOT) / final_name
-    tmp_path = final_path.with_suffix(".part")
+    """Converte para MP4 na MESMA pasta do original; o original vai para a lixeira.
+    Durante a conversão o arquivo é escrito em .reelvault/tmp (mesmo disco, sem cópia extra)."""
+    src = Path(video.file.path)
+    tmp_dir = Path(settings.MEDIA_ROOT) / settings.APP_DIR / "tmp"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    tmp_path = tmp_dir / f"convert_{video.pk}_{int(time.time())}.mp4.part"
 
     last = {"value": -1}
 
@@ -139,14 +140,13 @@ def convert_video(video):
             Video.objects.filter(pk=video.pk).update(conversion_progress=pct)
 
     try:
-        if not os.path.exists(src):
+        if not src.exists():
             raise ConversionError("Arquivo original não encontrado.")
-        video_stream, audio_stream = probe_streams(src)
-        duration = video.duration or probe_duration(src)
-        cmd, remux_only = build_command(src, str(tmp_path), video_stream, audio_stream)
+        video_stream, audio_stream = probe_streams(str(src))
+        duration = video.duration or probe_duration(str(src))
+        cmd, remux_only = build_command(str(src), str(tmp_path), video_stream, audio_stream)
         logger.info("Convertendo #%s (%s): %s", video.pk, "remux" if remux_only else "transcode", src)
         run_ffmpeg(cmd, duration, on_progress)
-        os.replace(tmp_path, final_path)
     except Exception as exc:
         tmp_path.unlink(missing_ok=True)
         Video.objects.filter(pk=video.pk).update(
@@ -157,26 +157,21 @@ def convert_video(video):
 
     # O vídeo pode ter sido excluído durante a conversão
     video = Video.objects.filter(pk=video.pk).first()
-    if video is None:
-        final_path.unlink(missing_ok=True)
+    if video is None or not src.exists():
+        tmp_path.unlink(missing_ok=True)
         return False
 
-    if not video.is_library_file and settings.CONVERT_DELETE_ORIGINAL_UPLOAD:
-        # Upload: o MP4 passa a ser o arquivo principal e o original é apagado
-        old = video.file.name
-        video.file.name = final_name
-        video.playback_file = ""
-        video.file.storage.delete(old)
-    else:
-        # Biblioteca (somente leitura) ou original mantido: MP4 fica ao lado
-        if video.playback_file:
-            video.playback_file.storage.delete(video.playback_file.name)
-        video.playback_file.name = final_name
+    original_rel = video.file.name
+    final_path = available_path(src.with_suffix(".mp4"))
+    os.replace(tmp_path, final_path)
+    move_to_trash(original_rel)
 
+    video.file.name = rel(final_path)
+    video.playback_file = ""
     video.status = Video.STATUS_READY
     video.conversion_progress = 100
     video.conversion_error = ""
     video.size = final_path.stat().st_size
     video.save()
-    logger.info("Vídeo #%s convertido: %s", video.pk, final_name)
+    logger.info("Vídeo #%s convertido: %s (original na lixeira)", video.pk, video.file.name)
     return True

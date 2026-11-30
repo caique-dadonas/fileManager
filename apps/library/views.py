@@ -8,7 +8,9 @@ from django.views.decorators.http import require_POST
 
 from .forms import FolderForm, VideoEditForm, VideoUploadForm
 from .models import Folder, Photo, Video, WatchProgress
+from .services import files as trash
 from .services.converter import queue_if_needed
+from .services.files import abs_path, move_file_to_folder, rename_folder_on_disk
 from .services.media import generate_cover, refresh_metadata, set_uploaded_cover
 from .services.scanner import scan_library
 
@@ -82,6 +84,7 @@ def folder_create(request):
     form = FolderForm(request.POST or None, request.FILES or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         folder = form.save()
+        abs_path(folder.rel_path).mkdir(parents=True, exist_ok=True)
         messages.success(request, f"Pasta “{folder.name}” criada.")
         return redirect(folder)
     return render(request, "library/folder_form.html", {"form": form, "nav": "folders"})
@@ -90,11 +93,18 @@ def folder_create(request):
 @login_required
 def folder_edit(request, pk):
     folder = get_object_or_404(Folder, pk=pk)
+    old_rel = folder.rel_path
     form = FolderForm(request.POST or None, request.FILES or None, instance=folder)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Pasta atualizada.")
-        return redirect(folder)
+        try:
+            # Renomear/mover a pasta aqui renomeia/move a pasta real no disco
+            rename_folder_on_disk(old_rel, form.instance.rel_path)
+        except (FileExistsError, OSError) as exc:
+            form.add_error("name", str(exc))
+        else:
+            form.save()
+            messages.success(request, "Pasta atualizada.")
+            return redirect(folder)
     return render(request, "library/folder_form.html", {"form": form, "folder": folder, "nav": "folders"})
 
 
@@ -104,12 +114,12 @@ def folder_delete(request, pk):
     if request.method == "POST":
         parent = folder.parent
         folder.delete()
-        messages.success(request, "Pasta removida.")
+        messages.success(request, "Pasta movida para a lixeira.")
         return redirect(parent or "library:folders")
     return render(request, "library/confirm_delete.html", {
         "object": folder,
-        "warning": "Todas as subpastas, vídeos e fotos dentro dela também serão removidos "
-                   "(arquivos da biblioteca original nunca são apagados).",
+        "warning": "A pasta inteira (subpastas, vídeos e fotos) será movida para a Lixeira, "
+                   "de onde pode ser restaurada.",
         "cancel_url": folder.get_absolute_url(),
     })
 
@@ -162,9 +172,14 @@ def video_upload(request):
 @login_required
 def video_edit(request, pk):
     video = get_object_or_404(Video, pk=pk)
+    old_folder_id = video.folder_id
     form = VideoEditForm(request.POST or None, request.FILES or None, instance=video)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        video = form.save(commit=False)
+        if video.folder_id != old_folder_id:
+            move_file_to_folder(video.file, video.folder)  # move o arquivo real
+        video.save()
+        form.save_m2m()
         if form.cleaned_data.get("cover_image"):
             set_uploaded_cover(video, form.cleaned_data["cover_image"])
         messages.success(request, "Vídeo atualizado.")
@@ -178,14 +193,12 @@ def video_delete(request, pk):
     if request.method == "POST":
         folder = video.folder
         video.delete()
-        messages.success(request, "Vídeo removido.")
+        messages.success(request, "Vídeo movido para a lixeira.")
         return redirect(folder or "library:folders")
-    warning = (
-        "O registro será removido, mas o arquivo original na biblioteca é mantido (será reimportado no próximo scan)."
-        if video.is_library_file else "O arquivo de vídeo será apagado definitivamente."
-    )
     return render(request, "library/confirm_delete.html", {
-        "object": video, "warning": warning, "cancel_url": video.get_absolute_url(),
+        "object": video,
+        "warning": "O arquivo será movido para a Lixeira, de onde pode ser restaurado.",
+        "cancel_url": video.get_absolute_url(),
     })
 
 
@@ -319,3 +332,46 @@ def library_scan(request):
         f"{stats['queued']} na fila de conversão, {stats['removed']} removido(s).",
     )
     return redirect("library:folders")
+
+
+# ---------------------------------------------------------------- Lixeira
+@login_required
+def trash_list(request):
+    items = trash.list_trash()
+    return render(request, "library/trash.html", {
+        "items": items,
+        "total_size": sum(i["size"] for i in items),
+        "nav": "trash",
+    })
+
+
+@login_required
+@require_POST
+def trash_restore(request, batch_id):
+    try:
+        restored = trash.restore_from_trash(batch_id)
+    except FileNotFoundError:
+        messages.error(request, "Item não encontrado na lixeira.")
+        return redirect("library:trash")
+    scan_library()
+    messages.success(request, f"Restaurado em “{restored}”.")
+    return redirect("library:trash")
+
+
+@login_required
+@require_POST
+def trash_purge(request, batch_id):
+    try:
+        trash.purge_from_trash(batch_id)
+        messages.success(request, "Item excluído definitivamente.")
+    except FileNotFoundError:
+        messages.error(request, "Item não encontrado na lixeira.")
+    return redirect("library:trash")
+
+
+@login_required
+@require_POST
+def trash_empty(request):
+    count = trash.empty_trash()
+    messages.success(request, f"Lixeira esvaziada ({count} item(ns) excluído(s) definitivamente).")
+    return redirect("library:trash")

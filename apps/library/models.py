@@ -2,6 +2,8 @@ from django.conf import settings
 from django.db import models
 from django.urls import reverse
 
+from .storage import library_upload_to
+
 
 class Folder(models.Model):
     name = models.CharField("nome", max_length=200)
@@ -10,9 +12,9 @@ class Folder(models.Model):
         on_delete=models.CASCADE, related_name="children",
     )
     description = models.TextField("descrição", blank=True)
-    cover = models.ImageField("capa", upload_to="covers/folders/", blank=True, max_length=500)
-    # Caminho relativo dentro de /library quando a pasta veio do scanner
-    source_path = models.CharField(max_length=1000, blank=True, db_index=True, editable=False)
+    cover = models.ImageField("capa", upload_to=".reelvault/covers/folders/", blank=True, max_length=500)
+    # (legado) não é mais usado: o caminho real vem de rel_path
+    source_path = models.CharField(max_length=1000, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -39,6 +41,11 @@ class Folder(models.Model):
             chain.insert(0, node)
             node = node.parent
         return chain
+
+    @property
+    def rel_path(self):
+        """Caminho real da pasta dentro da biblioteca (ex.: 'Séries/Temporada 1')."""
+        return "/".join([f.name for f in self.ancestors] + [self.name])
 
     @property
     def path_display(self):
@@ -97,13 +104,13 @@ class Video(models.Model):
         Folder, verbose_name="pasta", null=True, blank=True,
         on_delete=models.CASCADE, related_name="videos",
     )
-    file = models.FileField("arquivo", upload_to="uploads/%Y/%m/", max_length=1000)
+    file = models.FileField("arquivo", upload_to=library_upload_to, max_length=1000)
     # MP4 gerado pela conversão (usado no player quando existe)
     playback_file = models.FileField("arquivo convertido", blank=True, max_length=1000)
     status = models.CharField("status", max_length=12, choices=STATUS_CHOICES, default=STATUS_READY, db_index=True)
     conversion_progress = models.PositiveSmallIntegerField("progresso da conversão", default=0)
     conversion_error = models.TextField("erro da conversão", blank=True)
-    cover = models.ImageField("capa", upload_to="covers/videos/", blank=True, max_length=500)
+    cover = models.ImageField("capa", upload_to=".reelvault/covers/videos/", blank=True, max_length=500)
     cover_mode = models.CharField(max_length=10, choices=COVER_CHOICES, default=COVER_RANDOM)
     cover_second = models.FloatField("segundo da capa", null=True, blank=True)
     duration = models.FloatField("duração (s)", null=True, blank=True)
@@ -125,10 +132,6 @@ class Video(models.Model):
 
     def get_absolute_url(self):
         return reverse("library:video_detail", args=[self.pk])
-
-    @property
-    def is_library_file(self):
-        return self.file.name.startswith(f"{settings.LIBRARY_SUBDIR}/")
 
     @property
     def is_ready(self):
@@ -172,10 +175,10 @@ class Photo(models.Model):
         Folder, verbose_name="pasta", null=True, blank=True,
         on_delete=models.CASCADE, related_name="photos",
     )
-    file = models.FileField("arquivo", upload_to="photos/%Y/%m/", max_length=1000)
+    file = models.FileField("arquivo", upload_to=library_upload_to, max_length=1000)
     # Miniatura para grades (WebP) e prévia JPEG para formatos que o navegador não abre (HEIC, RAW, TIFF...)
-    thumbnail = models.ImageField("miniatura", upload_to="thumbs/", blank=True, max_length=500)
-    preview = models.ImageField("prévia", upload_to="previews/", blank=True, max_length=500)
+    thumbnail = models.ImageField("miniatura", upload_to=".reelvault/thumbs/", blank=True, max_length=500)
+    preview = models.ImageField("prévia", upload_to=".reelvault/previews/", blank=True, max_length=500)
     width = models.PositiveIntegerField(null=True, blank=True)
     height = models.PositiveIntegerField(null=True, blank=True)
     size = models.BigIntegerField("tamanho (bytes)", default=0)
@@ -207,10 +210,6 @@ class Photo(models.Model):
     @property
     def format_label(self):
         return self.extension.lstrip(".").upper()
-
-    @property
-    def is_library_file(self):
-        return self.file.name.startswith(f"{settings.LIBRARY_SUBDIR}/")
 
     @property
     def display_url(self):

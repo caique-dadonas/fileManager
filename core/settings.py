@@ -91,18 +91,26 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # Grava direto na biblioteca, mantendo o nome original dos arquivos
+    "default": {"BACKEND": "apps.library.storage.LibraryStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 
-# Mídia (vídeos e capas) — servida apenas para usuários logados (apps.streaming)
+# Mídia — MEDIA_ROOT É a biblioteca (pasta Privado, LIBRARY_PATH no .env).
+# Tudo fica dentro dela: arquivos nas pastas reais, auxiliares em .reelvault/ e exclusões em .lixeira/
+# Servida apenas para usuários logados (apps.streaming)
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
-LIBRARY_SUBDIR = "library"  # MEDIA_ROOT/library = biblioteca montada via Docker
+APP_DIR = ".reelvault"   # capas, miniaturas, prévias e temporários
+TRASH_DIR = ".lixeira"   # itens excluídos (restauráveis)
+# Mídia antiga (versões anteriores guardavam uploads fora da biblioteca) — migrada na subida
+LEGACY_MEDIA_ROOT = Path(os.environ.get("LEGACY_MEDIA_ROOT", "/app/legacy_media"))
 
-# Uploads grandes vão direto para disco no mesmo volume (move sem cópia)
-FILE_UPLOAD_TEMP_DIR = str(MEDIA_ROOT / ".tmp")
+# Uploads grandes vão para um temporário no mesmo disco (move sem cópia)
+FILE_UPLOAD_TEMP_DIR = str(MEDIA_ROOT / APP_DIR / "tmp")
 os.makedirs(FILE_UPLOAD_TEMP_DIR, exist_ok=True)
+FILE_UPLOAD_PERMISSIONS = 0o664
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o775
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
@@ -126,7 +134,6 @@ IMAGE_EXTENSIONS = IMAGE_BROWSER_EXTENSIONS | IMAGE_PILLOW_EXTENSIONS | IMAGE_RA
 CONVERT_EXTENSIONS = {ext.lower() for ext in env_list("CONVERT_EXTENSIONS", ".mkv,.avi")}
 CONVERT_PRESET = os.environ.get("CONVERT_PRESET", "veryfast")
 CONVERT_CRF = os.environ.get("CONVERT_CRF", "22")
-CONVERT_DELETE_ORIGINAL_UPLOAD = os.environ.get("CONVERT_DELETE_ORIGINAL_UPLOAD", "1") == "1"
-CONVERTED_SUBDIR = "converted"
+# O MP4 substitui o original na mesma pasta; o original vai para a lixeira
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Lixeira{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">Lixeira</h1>
+    <p class="page-desc">Itens excluídos ficam em <code>.lixeira</code> dentro da sua biblioteca até você restaurar ou excluir definitivamente.
+      {% if items %}Total: {{ total_size|filesizeformat }}.{% endif %}</p>
+  </div>
+  {% if items %}
+  <div class="page-actions">
+    <a class="btn btn--danger" href="#esvaziar" data-confirm-toggle>{% include "partials/icon.html" with name="trash" %}Esvaziar lixeira</a>
+  </div>
+  {% endif %}
+</header>
+
+{% if items %}
+<div class="confirm-bar is-hidden" id="esvaziar" data-confirm-panel>
+  <span>Excluir definitivamente {{ items|length }} item(ns)? Isso não pode ser desfeito.</span>
+  <form method="post" action="{% url 'library:trash_empty' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn--danger btn--sm">Sim, esvaziar</button>
+  </form>
+</div>
+
+<ul class="trash-list">
+  {% for item in items %}
+  <li class="trash-item">
+    <span class="trash-item__icon">{% if item.is_dir %}{% include "partials/icon.html" with name="folder" %}{% else %}{% include "partials/icon.html" with name="image" %}{% endif %}</span>
+    <div class="trash-item__info">
+      <strong>{{ item.name }}</strong>
+      <small>{{ item.path }} · {{ item.size|filesizeformat }} · excluído em {{ item.deleted_at|date:"d/m/Y H:i" }}</small>
+    </div>
+    <div class="trash-item__actions">
+      <form method="post" action="{% url 'library:trash_restore' item.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn--ghost btn--sm">{% include "partials/icon.html" with name="refresh" %}Restaurar</button>
+      </form>
+      <form method="post" action="{% url 'library:trash_purge' item.id %}" data-confirm="Excluir “{{ item.name }}” definitivamente?">
+        {% csrf_token %}
+        <button type="submit" class="icon-btn icon-btn--danger" title="Excluir definitivamente">{% include "partials/icon.html" with name="trash" %}</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty-state empty-state--inline"><p>A lixeira está vazia.</p></div>
+{% endif %}
+{% endblock %}

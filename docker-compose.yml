@@ -7,10 +7,11 @@ x-app: &app
     db:
       condition: service_healthy
   volumes:
-    # Vídeos enviados pela interface, capas e MP4 convertidos (MEDIA_PATH no .env)
-    - "${MEDIA_PATH:-./data/media}:/app/media"
-    # Sua biblioteca existente (LIBRARY_PATH no .env) — importada via "Escanear biblioteca"
-    - "${LIBRARY_PATH:-./library}:/app/media/library:ro"
+    # A biblioteca (LIBRARY_PATH no .env) é o ÚNICO lugar com arquivos:
+    #   pastas e arquivos reais + .reelvault/ (capas, miniaturas, temporários) + .lixeira/
+    - "${LIBRARY_PATH:-./library}:/app/media"
+    # Mídia de versões antigas: movida automaticamente para a biblioteca na subida
+    - "${LEGACY_MEDIA_PATH:-./data/media}:/app/legacy_media"
 
 services:
   db:
@@ -30,7 +31,7 @@ services:
     ports:
       - "${APP_PORT:-9999}:8000"
 
-  # Converte MKV/AVI para MP4 em segundo plano
+  # Converte MKV/AVI para MP4 em segundo plano (MP4 substitui o original; original vai para a lixeira)
   worker:
     <<: *app
     environment:

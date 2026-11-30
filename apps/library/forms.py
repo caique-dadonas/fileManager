@@ -31,6 +31,12 @@ class FolderForm(StyledFormMixin, forms.ModelForm):
         fields = ["name", "parent", "description", "cover"]
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if not name or name in (".", "..") or name.startswith((".", "@", "#", "$")) or any(c in name for c in '/\\:*?"<>|'):
+            raise forms.ValidationError("Nome inválido para pasta (não use / \\ : * ? \" < > | nem comece com ponto).")
+        return name
+
     def clean_parent(self):
         parent = self.cleaned_data.get("parent")
         if parent and self.instance.pk:

@@ -3,5 +3,6 @@ __pycache__/
 .env
 data/
 library/*
+library/.*
 !library/.gitkeep
 staticfiles/
