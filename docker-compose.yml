@@ -26,10 +26,25 @@ services:
       timeout: 5s
       retries: 10
 
+  # Django: NÃO fica exposto na rede — só o Caddy (HTTPS) fala com ele
   web:
     <<: *app
+
+  # HTTPS na rede local (certificado próprio, sem domínio). Único serviço exposto.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      - web
     ports:
-      - "${APP_PORT:-9999}:8000"
+      - "${APP_PORT:-9999}:443"
+    entrypoint: ["/bin/sh", "/etc/caddy/entrypoint.sh"]
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/entrypoint.sh:/etc/caddy/entrypoint.sh:ro
+      # Autoridade certificadora e certificados (guarde com cuidado: é a chave do seu HTTPS)
+      - ./data/caddy:/data
 
   # Converte MKV/AVI para MP4 em segundo plano (MP4 substitui o original; original vai para a lixeira)
   worker:

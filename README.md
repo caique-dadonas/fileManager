@@ -9,9 +9,28 @@ cp .env.example .env   # ajuste senha do admin e SECRET_KEY
 docker compose up -d --build
 ```
 
-Acesse **http://localhost:9999** e entre com o usuário/senha definidos em `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_PASSWORD` (padrão `admin` / `admin123`).
+Acesse **https://<IP-do-servidor>:9999** e entre com o usuário/senha definidos em `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_PASSWORD` (padrão `admin` / `admin123` — troque após o primeiro acesso).
 
-A porta do host é configurada por `APP_PORT` no `.env` (padrão `9999`). Dentro do container o Gunicorn escuta na `8000`.
+## HTTPS na rede local (sem domínio)
+
+Todo o acesso é criptografado (TLS 1.3) pelo container `caddy`, o único exposto na rede. O Django não fica acessível diretamente e não existe acesso por HTTP.
+
+No `.env`:
+
+```env
+APP_PORT=9999
+# O PRIMEIRO endereço deve ser o IP do servidor
+HTTPS_HOSTS=192.168.0.8,localhost
+```
+
+O Caddy cria uma autoridade certificadora própria (em `data/caddy`, guarde com cuidado) e emite os certificados. Para o navegador confiar, **instale o certificado raiz uma vez em cada aparelho** — baixe em `https://<IP>:9999/certificado` (o navegador vai avisar na primeira vez; pode prosseguir só para baixar):
+
+- **iPhone/iPad:** abra o link no Safari → *Permitir* → Ajustes → *Perfil Transferido* → Instalar. Depois: Ajustes → Geral → Sobre → *Ajustes de Confiança de Certificados* → ative "Caddy Local Authority".
+- **Mac:** abra o arquivo baixado → Acesso às Chaves → clique duas vezes em "Caddy Local Authority" → Confiar → *Sempre Confiar*.
+- **Android:** Configurações → Segurança → Criptografia e credenciais → Instalar certificado → *Certificado CA*.
+- **Windows:** abra o arquivo → Instalar Certificado → Máquina Local → *Autoridades de Certificação Raiz Confiáveis*.
+
+Se você mudar o IP do servidor, atualize `HTTPS_HOSTS` e rode `docker compose up -d` (o certificado raiz continua o mesmo, não precisa reinstalar).
 
 ## Como adicionar vídeos
 
@@ -67,6 +86,6 @@ No visualizador: ← → (ou deslizar no celular) navegam, `i` mostra informaç�
 
 ## Observações
 
-- Todo conteúdo (vídeos e capas) só é servido para usuários logados.
+- Todo conteúdo (vídeos e capas) só é servido para usuários logados, sempre por HTTPS; cookies de sessão são `Secure` e `HttpOnly`.
 - Novos usuários são criados pelo admin em `/admin/`.
 - **Conversão automática:** arquivos com extensão em `CONVERT_EXTENSIONS` (padrão `.mkv,.avi`) são convertidos para MP4 pelo container `worker`. Se o vídeo já for H.264 + AAC/MP3, só o contêiner é trocado (segundos); senão é recodificado com x264 (`CONVERT_PRESET` / `CONVERT_CRF`). O MP4 substitui o original na mesma pasta e o original vai para a `.lixeira/`. Acompanhe com `docker compose logs -f worker`.

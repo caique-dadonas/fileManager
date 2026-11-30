@@ -14,6 +14,21 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
+# HTTPS via Caddy (rede local). HTTPS_HOSTS = endereços usados para acessar (IP/nome do servidor)
+HTTPS_HOSTS = env_list("HTTPS_HOSTS")
+if HTTPS_HOSTS:
+    _port = os.environ.get("APP_PORT", "443")
+    _suffix = "" if _port == "443" else f":{_port}"
+    ALLOWED_HOSTS += [h for h in HTTPS_HOSTS if h not in ALLOWED_HOSTS]
+    CSRF_TRUSTED_ORIGINS += [f"https://{h}{_suffix}" for h in HTTPS_HOSTS]
+
+    # O Caddy termina o TLS e avisa o Django que a requisição original era HTTPS
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True   # cookie de sessão só trafega criptografado
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

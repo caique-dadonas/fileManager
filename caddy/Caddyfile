@@ -1,0 +1,38 @@
+# HTTPS na rede local, sem domínio e sem internet.
+# O Caddy cria uma autoridade certificadora própria (guardada em data/caddy) e emite
+# certificados para os endereços em HTTPS_HOSTS. Instale o certificado raiz nos seus
+# aparelhos uma vez (baixe em https://<servidor>:<porta>/certificado).
+{
+	local_certs
+	skip_install_trust
+	auto_https disable_redirects
+	# Navegadores não mandam SNI quando o acesso é por IP: usa o primeiro host como padrão
+	default_sni {$DEFAULT_SNI}
+}
+
+{$CADDY_SITES} {
+	tls internal
+
+	# Certificado raiz para instalar nos aparelhos (iPhone, Mac, Android, Windows)
+	handle /certificado {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition "attachment; filename=\"ReelVault-CA.crt\""
+		file_server
+	}
+
+	handle {
+		reverse_proxy web:8000 {
+			# Vídeos: repassa os bytes sem acumular em buffer
+			flush_interval -1
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+}
