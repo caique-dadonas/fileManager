@@ -1,0 +1,98 @@
+{% load static %}<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ReelVault{% endblock %} · ReelVault</title>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  {% block extra_css %}{% endblock %}
+  <script src="{% static 'js/main.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="sidebar__logo" href="{% url 'library:home' %}">
+        <img src="{% static 'img/logo.svg' %}" alt="ReelVault">
+      </a>
+
+      <nav class="nav">
+        <a class="nav__item{% if nav == 'home' %} is-active{% endif %}" href="{% url 'library:home' %}">
+          {% include "partials/icon.html" with name="home" %}<span>Início</span>
+        </a>
+        <a class="nav__item{% if nav == 'folders' %} is-active{% endif %}" href="{% url 'library:folders' %}">
+          {% include "partials/icon.html" with name="folder" %}<span>Pastas</span>
+        </a>
+        <a class="nav__item{% if nav == 'favorites' %} is-active{% endif %}" href="{% url 'library:favorites' %}">
+          {% include "partials/icon.html" with name="heart" %}<span>Favoritos</span>
+        </a>
+        <a class="nav__item{% if nav == 'upload' %} is-active{% endif %}" href="{% url 'library:video_upload' %}">
+          {% include "partials/icon.html" with name="upload" %}<span>Enviar vídeo</span>
+        </a>
+      </nav>
+
+      {% if sidebar_recent %}
+      <div class="sidebar__section">
+        <h3 class="sidebar__title">Novidades</h3>
+        {% for video in sidebar_recent %}
+          {% include "partials/video_card.html" with compact=True %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar__history">
+          <button type="button" class="icon-btn icon-btn--ghost" data-history="back" aria-label="Voltar">{% include "partials/icon.html" with name="chevron-left" %}</button>
+          <button type="button" class="icon-btn icon-btn--ghost" data-history="forward" aria-label="Avançar">{% include "partials/icon.html" with name="chevron-right" %}</button>
+        </div>
+
+        <form class="search" action="{% url 'library:search' %}" method="get" role="search">
+          {% include "partials/icon.html" with name="search" %}
+          <input type="search" name="q" value="{{ q|default:'' }}" placeholder="Buscar vídeos e pastas..." autocomplete="off">
+        </form>
+
+        <div class="topbar__actions">
+          <a class="btn btn--ghost" href="{% url 'library:video_upload' %}">{% include "partials/icon.html" with name="upload" %}<span>Enviar</span></a>
+
+          <div class="user" data-dropdown>
+            <button type="button" class="user__chip" data-dropdown-toggle>
+              <span class="user__avatar">{{ user.get_username|first|upper }}</span>
+              <span class="user__info">
+                <strong>{{ user.get_full_name|default:user.get_username }}</strong>
+                <small>@{{ user.get_username }}</small>
+              </span>
+            </button>
+            <div class="user__menu" data-dropdown-menu>
+              <a href="{% url 'accounts:password_change' %}">{% include "partials/icon.html" with name="key" %}Alterar senha</a>
+              {% if user.is_staff %}
+              <a href="{% url 'admin:index' %}">{% include "partials/icon.html" with name="settings" %}Administração</a>
+              {% endif %}
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit">{% include "partials/icon.html" with name="logout" %}Sair</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {% if messages %}
+      <div class="toasts" data-toasts>
+        {% for message in messages %}
+          <div class="toast toast--{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="content">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</body>
+</html>

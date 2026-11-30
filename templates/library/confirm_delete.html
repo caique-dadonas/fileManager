@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Excluir{% endblock %}
+{% block content %}
+<section class="panel panel--narrow">
+  <h1 class="page-title">Excluir “{{ object }}”?</h1>
+  <p class="page-desc">{{ warning }}</p>
+  <form method="post" class="form__actions">
+    {% csrf_token %}
+    <a class="btn btn--ghost" href="{{ cancel_url }}">Cancelar</a>
+    <button type="submit" class="btn btn--danger">{% include "partials/icon.html" with name="trash" %}Excluir</button>
+  </form>
+</section>
+{% endblock %}

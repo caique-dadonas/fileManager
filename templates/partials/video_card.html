@@ -1,0 +1,20 @@
+{% load static library_extras %}
+<a class="card{% if compact %} card--compact{% endif %}" href="{{ video.get_absolute_url }}">
+  <div class="card__media">
+    <img src="{% if video.cover %}{{ video.cover.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="" loading="lazy">
+    <span class="card__play">{% include "partials/icon.html" with name="play" %}</span>
+    {% if video.status != "ready" %}<span class="badge badge--{{ video.status }}">{{ video.get_status_display }}</span>{% endif %}
+    <div class="card__overlay">
+      <strong class="card__title">{{ video.title }}</strong>
+      {% if not compact %}
+      <span class="card__meta">
+        {% if video.folder %}<span>{{ video.folder.name }}</span>{% endif %}
+        {% if video.duration %}<span>{{ video.duration|duration }}</span>{% endif %}
+      </span>
+      {% endif %}
+    </div>
+    {% if progress %}
+    <span class="progress"><span class="progress__bar" data-progress="{{ progress.percent|stringformat:'f' }}"></span></span>
+    {% endif %}
+  </div>
+</a>

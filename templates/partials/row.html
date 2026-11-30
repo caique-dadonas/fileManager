@@ -1,0 +1,19 @@
+{% if items %}
+<section class="row" data-row>
+  <header class="row__head">
+    <h2>{{ title }}</h2>
+    <div class="row__controls">
+      {% if link %}<a class="row__link" href="{{ link }}">Ver tudo</a>{% endif %}
+      <button type="button" class="icon-btn icon-btn--sm" data-row-prev aria-label="Anterior">{% include "partials/icon.html" with name="chevron-left" %}</button>
+      <button type="button" class="icon-btn icon-btn--sm" data-row-next aria-label="Próximo">{% include "partials/icon.html" with name="chevron-right" %}</button>
+    </div>
+  </header>
+  <div class="row__track" data-row-track>
+    {% if progress_items %}
+      {% for p in items %}{% include "partials/video_card.html" with video=p.video progress=p %}{% endfor %}
+    {% else %}
+      {% for video in items %}{% include "partials/video_card.html" %}{% endfor %}
+    {% endif %}
+  </div>
+</section>
+{% endif %}

@@ -1,0 +1,107 @@
+/* ReelVault — comportamentos globais */
+(function () {
+  "use strict";
+
+  // Utilitário compartilhado: token CSRF do cookie
+  window.ReelVault = {
+    csrfToken() {
+      const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+      return match ? decodeURIComponent(match[1]) : "";
+    },
+    post(url, data) {
+      const body = data instanceof FormData ? data : new FormData();
+      if (!(data instanceof FormData) && data) {
+        Object.entries(data).forEach(([k, v]) => body.append(k, v));
+      }
+      return fetch(url, {
+        method: "POST",
+        body,
+        credentials: "same-origin",
+        headers: { "X-CSRFToken": this.csrfToken(), "X-Requested-With": "XMLHttpRequest" },
+      });
+    },
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    // Barras de progresso
+    document.querySelectorAll("[data-progress]").forEach((bar) => {
+      const value = parseFloat(bar.dataset.progress) || 0;
+      bar.style.width = Math.min(Math.max(value, 0), 100) + "%";
+    });
+
+    // Voltar / avançar
+    document.querySelectorAll("[data-history]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        btn.dataset.history === "back" ? history.back() : history.forward();
+      });
+    });
+
+    // Dropdown do usuário
+    document.querySelectorAll("[data-dropdown]").forEach((dropdown) => {
+      const toggle = dropdown.querySelector("[data-dropdown-toggle]");
+      toggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dropdown.classList.toggle("is-open");
+      });
+      document.addEventListener("click", (e) => {
+        if (!dropdown.contains(e.target)) dropdown.classList.remove("is-open");
+      });
+    });
+
+    // Toasts somem sozinhos
+    document.querySelectorAll(".toast").forEach((toast, i) => {
+      setTimeout(() => {
+        toast.classList.add("is-leaving");
+        setTimeout(() => toast.remove(), 350);
+      }, 4000 + i * 400);
+    });
+
+    // Linhas horizontais
+    document.querySelectorAll("[data-row]").forEach((row) => {
+      const track = row.querySelector("[data-row-track]");
+      const scroll = (dir) => track.scrollBy({ left: dir * track.clientWidth * 0.9, behavior: "smooth" });
+      row.querySelector("[data-row-prev]")?.addEventListener("click", () => scroll(-1));
+      row.querySelector("[data-row-next]")?.addEventListener("click", () => scroll(1));
+    });
+
+    // Hero com destaques
+    const hero = document.querySelector("[data-hero]");
+    if (hero) initHero(hero);
+  });
+
+  function initHero(hero) {
+    const items = Array.from(hero.querySelectorAll("[data-hero-item]"));
+    if (items.length < 2) return;
+
+    const bg = hero.querySelector("[data-hero-bg]");
+    const title = hero.querySelector("[data-hero-title]");
+    const meta = hero.querySelector("[data-hero-meta]");
+    const desc = hero.querySelector("[data-hero-desc]");
+    const link = hero.querySelector("[data-hero-link]");
+    let current = 0;
+    let timer;
+
+    function show(index) {
+      const item = items[index];
+      current = index;
+      items.forEach((el) => el.classList.toggle("is-active", el === item));
+      bg.classList.add("is-fading");
+      setTimeout(() => {
+        bg.src = item.dataset.cover;
+        title.textContent = item.dataset.title;
+        meta.textContent = item.dataset.meta;
+        desc.textContent = item.dataset.desc;
+        link.href = item.dataset.url;
+        bg.classList.remove("is-fading");
+      }, 250);
+    }
+
+    function schedule() {
+      clearInterval(timer);
+      timer = setInterval(() => show((current + 1) % items.length), 8000);
+    }
+
+    items.forEach((item, i) => item.addEventListener("click", () => { show(i); schedule(); }));
+    schedule();
+  }
+})();

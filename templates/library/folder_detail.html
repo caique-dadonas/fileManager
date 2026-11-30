@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{% if folder %}{{ folder.name }}{% else %}Pastas{% endif %}{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <nav class="breadcrumbs">
+      <a href="{% url 'library:folders' %}">Biblioteca</a>
+      {% if folder %}
+        {% for ancestor in folder.ancestors %}<span>/</span><a href="{{ ancestor.get_absolute_url }}">{{ ancestor.name }}</a>{% endfor %}
+        <span>/</span><strong>{{ folder.name }}</strong>
+      {% endif %}
+    </nav>
+    <h1 class="page-title">{% if folder %}{{ folder.name }}{% else %}Biblioteca{% endif %}</h1>
+    {% if folder.description %}<p class="page-desc">{{ folder.description }}</p>{% endif %}
+  </div>
+
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="{% url 'library:folder_create' %}{% if folder %}?parent={{ folder.pk }}{% endif %}">{% include "partials/icon.html" with name="plus" %}Nova pasta</a>
+    <a class="btn btn--primary" href="{% url 'library:video_upload' %}{% if folder %}?folder={{ folder.pk }}{% endif %}">{% include "partials/icon.html" with name="upload" %}Enviar vídeo</a>
+    {% if folder %}
+      <a class="icon-btn" href="{% url 'library:folder_edit' folder.pk %}" title="Editar pasta">{% include "partials/icon.html" with name="edit" %}</a>
+      <a class="icon-btn icon-btn--danger" href="{% url 'library:folder_delete' folder.pk %}" title="Excluir pasta">{% include "partials/icon.html" with name="trash" %}</a>
+    {% elif user.is_staff %}
+      <form method="post" action="{% url 'library:library_scan' %}">
+        {% csrf_token %}
+        <button class="icon-btn" type="submit" title="Escanear biblioteca (pasta library/)">{% include "partials/icon.html" with name="refresh" %}</button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+
+{% if subfolders %}
+<section class="section">
+  <h2 class="section__title">Pastas</h2>
+  <div class="grid grid--folders">
+    {% for folder in subfolders %}{% include "partials/folder_card.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if videos %}
+<section class="section">
+  <h2 class="section__title">Vídeos</h2>
+  <div class="grid">
+    {% for video in videos %}{% include "partials/video_card.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if not subfolders and not videos %}
+<div class="empty-state empty-state--inline">
+  <p>Esta pasta está vazia.</p>
+</div>
+{% endif %}
+{% endblock %}

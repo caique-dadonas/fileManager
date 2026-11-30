@@ -1,0 +1,149 @@
+from django.conf import settings
+from django.db import models
+from django.urls import reverse
+
+
+class Folder(models.Model):
+    name = models.CharField("nome", max_length=200)
+    parent = models.ForeignKey(
+        "self", verbose_name="pasta pai", null=True, blank=True,
+        on_delete=models.CASCADE, related_name="children",
+    )
+    description = models.TextField("descrição", blank=True)
+    cover = models.ImageField("capa", upload_to="covers/folders/", blank=True, max_length=500)
+    # Caminho relativo dentro de /library quando a pasta veio do scanner
+    source_path = models.CharField(max_length=1000, blank=True, db_index=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "pasta"
+        verbose_name_plural = "pastas"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["parent", "name"], name="unique_folder_name_per_parent",
+                nulls_distinct=False,
+            )
+        ]
+
+    def __str__(self):
+        return self.path_display
+
+    def get_absolute_url(self):
+        return reverse("library:folder_detail", args=[self.pk])
+
+    @property
+    def ancestors(self):
+        chain, node = [], self.parent
+        while node is not None:
+            chain.insert(0, node)
+            node = node.parent
+        return chain
+
+    @property
+    def path_display(self):
+        return " / ".join([f.name for f in self.ancestors] + [self.name])
+
+    def descendant_ids(self):
+        ids, frontier = [self.pk], [self.pk]
+        while frontier:
+            frontier = list(Folder.objects.filter(parent_id__in=frontier).values_list("pk", flat=True))
+            ids.extend(frontier)
+        return ids
+
+    def subtree_videos(self):
+        return Video.objects.filter(folder_id__in=self.descendant_ids())
+
+    @property
+    def display_cover(self):
+        if self.cover:
+            return self.cover
+        video = self.subtree_videos().exclude(cover="").order_by("-created_at").first()
+        return video.cover if video else None
+
+
+class Video(models.Model):
+    COVER_RANDOM = "random"
+    COVER_SECOND = "second"
+    COVER_UPLOAD = "upload"
+    COVER_CHOICES = [
+        (COVER_RANDOM, "Frame em segundo aleatório"),
+        (COVER_SECOND, "Frame em segundo específico"),
+        (COVER_UPLOAD, "Enviar imagem própria"),
+    ]
+
+    STATUS_READY = "ready"
+    STATUS_PENDING = "pending"
+    STATUS_CONVERTING = "converting"
+    STATUS_FAILED = "failed"
+    STATUS_CHOICES = [
+        (STATUS_READY, "Pronto"),
+        (STATUS_PENDING, "Na fila"),
+        (STATUS_CONVERTING, "Convertendo"),
+        (STATUS_FAILED, "Falha na conversão"),
+    ]
+
+    title = models.CharField("título", max_length=255)
+    description = models.TextField("descrição", blank=True)
+    folder = models.ForeignKey(
+        Folder, verbose_name="pasta", null=True, blank=True,
+        on_delete=models.CASCADE, related_name="videos",
+    )
+    file = models.FileField("arquivo", upload_to="uploads/%Y/%m/", max_length=1000)
+    # MP4 gerado pela conversão (usado no player quando existe)
+    playback_file = models.FileField("arquivo convertido", blank=True, max_length=1000)
+    status = models.CharField("status", max_length=12, choices=STATUS_CHOICES, default=STATUS_READY, db_index=True)
+    conversion_progress = models.PositiveSmallIntegerField("progresso da conversão", default=0)
+    conversion_error = models.TextField("erro da conversão", blank=True)
+    cover = models.ImageField("capa", upload_to="covers/videos/", blank=True, max_length=500)
+    cover_mode = models.CharField(max_length=10, choices=COVER_CHOICES, default=COVER_RANDOM)
+    cover_second = models.FloatField("segundo da capa", null=True, blank=True)
+    duration = models.FloatField("duração (s)", null=True, blank=True)
+    size = models.BigIntegerField("tamanho (bytes)", default=0)
+    is_featured = models.BooleanField("destaque na página inicial", default=False)
+    favorited_by = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="favorite_videos"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "vídeo"
+        verbose_name_plural = "vídeos"
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        return reverse("library:video_detail", args=[self.pk])
+
+    @property
+    def is_library_file(self):
+        return self.file.name.startswith(f"{settings.LIBRARY_SUBDIR}/")
+
+    @property
+    def is_ready(self):
+        return self.status == self.STATUS_READY
+
+    @property
+    def stream_path(self):
+        """Arquivo entregue ao player: o MP4 convertido, se houver, senão o original."""
+        return self.playback_file.path if self.playback_file else self.file.path
+
+
+class WatchProgress(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="progress")
+    video = models.ForeignKey(Video, on_delete=models.CASCADE, related_name="progress")
+    position = models.FloatField(default=0)
+    duration = models.FloatField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "video"], name="unique_progress")]
+
+    @property
+    def percent(self):
+        total = self.duration or self.video.duration or 0
+        return round(min(self.position / total * 100, 100), 1) if total else 0

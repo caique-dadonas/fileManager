@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load static library_extras %}
+{% block title %}{{ video.title }}{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/player.js' %}" defer></script>
+{% if not video.is_ready %}<script src="{% static 'js/convert.js' %}" defer></script>{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="player-layout">
+  {% if video.is_ready %}
+  <div class="player">
+    <video class="player__video" controls preload="metadata" playsinline
+           src="{% url 'streaming:video' video.pk %}"
+           poster="{% if video.cover %}{{ video.cover.url }}{% endif %}"
+           data-player
+           data-resume="{{ resume|stringformat:'f' }}"
+           data-progress-url="{% url 'library:video_progress' video.pk %}">
+    </video>
+  </div>
+  {% else %}
+  <div class="convert" data-convert data-url="{% url 'library:video_status' video.pk %}" data-status="{{ video.status }}">
+    <img class="convert__bg" src="{% if video.cover %}{{ video.cover.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="">
+    <div class="convert__body">
+      {% if video.status == "failed" %}
+        <strong>Falha na conversão para MP4</strong>
+        <pre class="convert__error">{{ video.conversion_error }}</pre>
+        <form method="post" action="{% url 'library:video_convert' video.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--primary">{% include "partials/icon.html" with name="refresh" %}Tentar novamente</button>
+        </form>
+      {% else %}
+        <strong data-convert-label>{{ video.get_status_display }}</strong>
+        <small>Convertendo para MP4 para tocar no navegador. A página atualiza sozinha quando terminar.</small>
+        <div class="convert__progress">
+          <span class="progress progress--lg"><span class="progress__bar" data-progress="{{ video.conversion_progress }}" data-convert-bar></span></span>
+          <small data-convert-pct>{{ video.conversion_progress }}%</small>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="player-info">
+    <nav class="breadcrumbs">
+      <a href="{% url 'library:folders' %}">Biblioteca</a>
+      {% if video.folder %}
+        {% for ancestor in video.folder.ancestors %}<span>/</span><a href="{{ ancestor.get_absolute_url }}">{{ ancestor.name }}</a>{% endfor %}
+        <span>/</span><a href="{{ video.folder.get_absolute_url }}">{{ video.folder.name }}</a>
+      {% endif %}
+    </nav>
+    <h1 class="page-title">{{ video.title }}</h1>
+    <p class="hero__meta">
+      {% if video.duration %}{{ video.duration|duration }} · {% endif %}{{ video.size|filesizeformat }} · adicionado em {{ video.created_at|date:"d/m/Y" }}
+    </p>
+    {% if video.description %}<p class="page-desc">{{ video.description|linebreaksbr }}</p>{% endif %}
+
+    <div class="player-actions">
+      <button type="button" class="btn btn--ghost{% if is_favorite %} is-favorite{% endif %}" data-favorite
+              data-url="{% url 'library:video_favorite' video.pk %}">
+        <span class="when-off">{% include "partials/icon.html" with name="heart" %}Favoritar</span>
+        <span class="when-on">{% include "partials/icon.html" with name="heart-fill" %}Favorito</span>
+      </button>
+      <a class="btn btn--ghost" href="{% url 'library:video_edit' video.pk %}">{% include "partials/icon.html" with name="edit" %}Editar</a>
+      <a class="icon-btn icon-btn--danger" href="{% url 'library:video_delete' video.pk %}" title="Excluir">{% include "partials/icon.html" with name="trash" %}</a>
+    </div>
+
+    <div class="cover-box">
+      <img class="cover-box__img" src="{% if video.cover %}{{ video.cover.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="Capa" data-cover-preview>
+      <div class="cover-box__body">
+        <strong>Capa</strong>
+        <small data-cover-info>
+          {% if video.cover_mode == "upload" %}Imagem enviada{% elif video.cover_second is not None %}Frame em {{ video.cover_second|timestamp }}{% else %}Sem capa{% endif %}
+        </small>
+        <div class="cover-box__actions">
+          <button type="button" class="btn btn--sm btn--ghost" data-cover-action data-url="{% url 'library:video_cover_at' video.pk %}" data-use-current>
+            {% include "partials/icon.html" with name="camera" %}Usar frame atual
+          </button>
+          <button type="button" class="btn btn--sm btn--ghost" data-cover-action data-url="{% url 'library:video_cover_random' video.pk %}">
+            {% include "partials/icon.html" with name="shuffle" %}Aleatória
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% include "partials/row.html" with title="Na mesma pasta" items=related %}
+{% endblock %}

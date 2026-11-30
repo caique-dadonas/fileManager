@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load static library_extras %}
+{% block title %}Editar {{ video.title }}{% endblock %}
+{% block content %}
+<section class="panel panel--narrow">
+  <h1 class="page-title">Editar vídeo</h1>
+
+  <div class="cover-box">
+    <img class="cover-box__img" src="{% if video.cover %}{{ video.cover.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="Capa atual">
+    <div class="cover-box__body">
+      <strong>Capa atual</strong>
+      <small>{% if video.cover_mode == "upload" %}Imagem enviada{% elif video.cover_second is not None %}Frame em {{ video.cover_second|timestamp }}{% else %}Sem capa{% endif %}</small>
+      <form method="post" action="{% url 'library:video_cover_random' video.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'library:video_edit' video.pk %}">
+        <button type="submit" class="btn btn--sm btn--ghost">{% include "partials/icon.html" with name="shuffle" %}Gerar aleatória</button>
+      </form>
+      <form method="post" action="{% url 'library:video_cover_at' video.pk %}" class="inline-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'library:video_edit' video.pk %}">
+        <input class="input input--sm" type="number" name="second" min="0" step="0.1" placeholder="segundo" required>
+        <button type="submit" class="btn btn--sm btn--ghost">{% include "partials/icon.html" with name="camera" %}Usar segundo</button>
+      </form>
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="form">
+    {% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <div class="form__actions">
+      <a class="btn btn--ghost" href="{{ video.get_absolute_url }}">Cancelar</a>
+      <button type="submit" class="btn btn--primary">Salvar</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

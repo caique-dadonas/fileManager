@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 40">
+  <rect x="0" y="4" width="32" height="32" rx="9" fill="#e5262f"/>
+  <path d="M12.5 12.5v15l12-7.5z" fill="#fff"/>
+  <text x="42" y="29" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="800" letter-spacing="1.5" fill="#e5262f">REEL<tspan fill="#f2f2f2">VAULT</tspan></text>
+</svg>

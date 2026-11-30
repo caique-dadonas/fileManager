@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Enviar vídeo{% endblock %}
+{% block extra_js %}<script src="{% static 'js/upload.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+<section class="panel panel--narrow">
+  <h1 class="page-title">Enviar vídeo</h1>
+
+  <form method="post" enctype="multipart/form-data" class="form" data-upload-form>
+    {% csrf_token %}
+    <div class="form__error is-hidden" data-upload-error></div>
+
+    {% for field in form %}
+      {% if field.name == "cover_mode" %}
+        <fieldset class="field cover-mode{% if field.errors %} has-error{% endif %}">
+          <legend>{{ field.label }}</legend>
+          <div class="cover-mode__options">
+            {% for radio in field %}
+              <label class="chip">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      {% elif field.name == "cover_second" %}
+        <div class="field{% if field.errors %} has-error{% endif %}" data-cover-field="second">
+          <label for="{{ field.id_for_label }}">Segundo do frame (ex.: 42.5)</label>
+          {{ field }}
+          {% for error in field.errors %}<small class="field__error">{{ error }}</small>{% endfor %}
+        </div>
+      {% elif field.name == "cover_image" %}
+        <div class="field{% if field.errors %} has-error{% endif %}" data-cover-field="upload">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<small class="field__error">{{ error }}</small>{% endfor %}
+        </div>
+      {% elif field.widget_type == "checkbox" %}
+        <div class="field field--check"><label>{{ field }} <span>{{ field.label }}</span></label></div>
+      {% else %}
+        <div class="field{% if field.errors %} has-error{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<small class="field__help">{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<small class="field__error">{{ error }}</small>{% endfor %}
+        </div>
+      {% endif %}
+    {% endfor %}
+
+    <div class="upload-progress is-hidden" data-upload-progress>
+      <div class="progress progress--lg"><span class="progress__bar" data-upload-bar></span></div>
+      <small data-upload-label>0%</small>
+    </div>
+
+    <div class="form__actions">
+      <a class="btn btn--ghost" href="{% url 'library:folders' %}">Cancelar</a>
+      <button type="submit" class="btn btn--primary" data-upload-submit>{% include "partials/icon.html" with name="upload" %}Enviar</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

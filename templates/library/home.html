@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static library_extras %}
+{% block title %}Início{% endblock %}
+
+{% block content %}
+{% if featured %}
+  {% with hero=featured.0 %}
+  <section class="hero" data-hero>
+    <img class="hero__bg" src="{{ hero.cover.url }}" alt="" data-hero-bg>
+    <div class="hero__shade"></div>
+    <div class="hero__content">
+      <h1 class="hero__title" data-hero-title>{{ hero.title }}</h1>
+      <p class="hero__meta" data-hero-meta>{% if hero.folder %}{{ hero.folder.name }} · {% endif %}{{ hero.duration|duration }}</p>
+      <p class="hero__desc" data-hero-desc>{{ hero.description|truncatechars:180 }}</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="{{ hero.get_absolute_url }}" data-hero-link>{% include "partials/icon.html" with name="play" %}Assistir</a>
+      </div>
+    </div>
+    {% if featured|length > 1 %}
+    <div class="hero__thumbs">
+      {% for video in featured %}
+      <button type="button" class="hero__thumb{% if forloop.first %} is-active{% endif %}" data-hero-item
+              data-title="{{ video.title }}"
+              data-meta="{% if video.folder %}{{ video.folder.name }} · {% endif %}{{ video.duration|duration }}"
+              data-desc="{{ video.description|truncatechars:180 }}"
+              data-url="{{ video.get_absolute_url }}"
+              data-cover="{{ video.cover.url }}">
+        <img src="{{ video.cover.url }}" alt="{{ video.title }}" loading="lazy">
+      </button>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+  {% endwith %}
+
+  {% include "partials/row.html" with title="Continue assistindo" items=continue_watching progress_items=True %}
+  {% include "partials/row.html" with title="Adicionados recentemente" items=recent %}
+  {% url 'library:favorites' as favorites_url %}
+  {% include "partials/row.html" with title="Favoritos" items=favorites link=favorites_url %}
+  {% for folder, videos in folder_rows %}
+    {% include "partials/row.html" with title=folder.name items=videos link=folder.get_absolute_url %}
+  {% endfor %}
+{% else %}
+  <section class="empty-state">
+    <h1>Sua videoteca está vazia</h1>
+    <p>Envie um vídeo pela interface ou coloque arquivos na pasta <code>library/</code> do projeto e escaneie a biblioteca.</p>
+    <div class="empty-state__actions">
+      <a class="btn btn--primary" href="{% url 'library:video_upload' %}">{% include "partials/icon.html" with name="upload" %}Enviar vídeo</a>
+      {% if user.is_staff %}
+      <form method="post" action="{% url 'library:library_scan' %}">
+        {% csrf_token %}
+        <button class="btn btn--ghost" type="submit">{% include "partials/icon.html" with name="refresh" %}Escanear biblioteca</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

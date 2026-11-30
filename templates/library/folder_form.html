@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{% if folder %}Editar pasta{% else %}Nova pasta{% endif %}{% endblock %}
+{% block content %}
+<section class="panel panel--narrow">
+  <h1 class="page-title">{% if folder %}Editar “{{ folder.name }}”{% else %}Nova pasta{% endif %}</h1>
+  <form method="post" enctype="multipart/form-data" class="form">
+    {% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <div class="form__actions">
+      <a class="btn btn--ghost" href="{% if folder %}{{ folder.get_absolute_url }}{% else %}{% url 'library:folders' %}{% endif %}">Cancelar</a>
+      <button type="submit" class="btn btn--primary">Salvar</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
