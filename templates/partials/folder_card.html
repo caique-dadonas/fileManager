@@ -3,7 +3,7 @@
 <a class="folder-card" href="{{ folder.get_absolute_url }}">
   <div class="folder-card__media">
     {% if cover %}
-      <img src="{{ cover.url }}" alt="" loading="lazy">
+      <img src="{{ cover }}" alt="" loading="lazy">
     {% else %}
       <span class="folder-card__empty">{% include "partials/icon.html" with name="folder" %}</span>
     {% endif %}

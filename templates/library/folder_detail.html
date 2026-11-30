@@ -17,14 +17,15 @@
 
   <div class="page-actions">
     <a class="btn btn--ghost" href="{% url 'library:folder_create' %}{% if folder %}?parent={{ folder.pk }}{% endif %}">{% include "partials/icon.html" with name="plus" %}Nova pasta</a>
-    <a class="btn btn--primary" href="{% url 'library:video_upload' %}{% if folder %}?folder={{ folder.pk }}{% endif %}">{% include "partials/icon.html" with name="upload" %}Enviar vídeo</a>
+    <a class="btn btn--ghost" href="{% url 'library:photo_upload' %}{% if folder %}?folder={{ folder.pk }}{% endif %}">{% include "partials/icon.html" with name="image" %}Enviar fotos</a>
+    <a class="btn btn--primary" href="{% url 'library:video_upload' %}{% if folder %}?folder={{ folder.pk }}{% endif %}">{% include "partials/icon.html" with name="film" %}Enviar vídeo</a>
     {% if folder %}
       <a class="icon-btn" href="{% url 'library:folder_edit' folder.pk %}" title="Editar pasta">{% include "partials/icon.html" with name="edit" %}</a>
       <a class="icon-btn icon-btn--danger" href="{% url 'library:folder_delete' folder.pk %}" title="Excluir pasta">{% include "partials/icon.html" with name="trash" %}</a>
     {% elif user.is_staff %}
       <form method="post" action="{% url 'library:library_scan' %}">
         {% csrf_token %}
-        <button class="icon-btn" type="submit" title="Escanear biblioteca (pasta library/)">{% include "partials/icon.html" with name="refresh" %}</button>
+        <button class="icon-btn" type="submit" title="Escanear biblioteca">{% include "partials/icon.html" with name="refresh" %}</button>
       </form>
     {% endif %}
   </div>
@@ -39,16 +40,39 @@
 </section>
 {% endif %}
 
+{% if counts.videos and counts.fotos %}
+<nav class="segmented" aria-label="Filtrar por tipo">
+  <a class="segmented__item{% if kind == 'todos' %} is-active{% endif %}" href="?tipo=todos">
+    {% include "partials/icon.html" with name="grid" %}Tudo <span>{{ counts.todos }}</span>
+  </a>
+  <a class="segmented__item{% if kind == 'videos' %} is-active{% endif %}" href="?tipo=videos">
+    {% include "partials/icon.html" with name="film" %}Vídeos <span>{{ counts.videos }}</span>
+  </a>
+  <a class="segmented__item{% if kind == 'fotos' %} is-active{% endif %}" href="?tipo=fotos">
+    {% include "partials/icon.html" with name="image" %}Fotos <span>{{ counts.fotos }}</span>
+  </a>
+</nav>
+{% endif %}
+
 {% if videos %}
 <section class="section">
-  <h2 class="section__title">Vídeos</h2>
+  <h2 class="section__title">Vídeos <small>{{ counts.videos }}</small></h2>
   <div class="grid">
     {% for video in videos %}{% include "partials/video_card.html" %}{% endfor %}
   </div>
 </section>
 {% endif %}
 
-{% if not subfolders and not videos %}
+{% if photos %}
+<section class="section">
+  <h2 class="section__title">Fotos <small>{{ counts.fotos }}</small></h2>
+  <div class="photo-grid">
+    {% for photo in photos %}{% include "partials/photo_card.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if not subfolders and not counts.todos %}
 <div class="empty-state empty-state--inline">
   <p>Esta pasta está vazia.</p>
 </div>

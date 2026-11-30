@@ -54,12 +54,20 @@ class Folder(models.Model):
     def subtree_videos(self):
         return Video.objects.filter(folder_id__in=self.descendant_ids())
 
+    def subtree_photos(self):
+        return Photo.objects.filter(folder_id__in=self.descendant_ids())
+
     @property
     def display_cover(self):
+        """URL da capa: imagem própria > capa de vídeo > miniatura de foto."""
         if self.cover:
-            return self.cover
-        video = self.subtree_videos().exclude(cover="").order_by("-created_at").first()
-        return video.cover if video else None
+            return self.cover.url
+        ids = self.descendant_ids()
+        video = Video.objects.filter(folder_id__in=ids).exclude(cover="").order_by("-created_at").first()
+        if video:
+            return video.cover.url
+        photo = Photo.objects.filter(folder_id__in=ids).exclude(thumbnail="").order_by("-created_at").first()
+        return photo.thumbnail.url if photo else None
 
 
 class Video(models.Model):
@@ -147,3 +155,76 @@ class WatchProgress(models.Model):
     def percent(self):
         total = self.duration or self.video.duration or 0
         return round(min(self.position / total * 100, 100), 1) if total else 0
+
+
+class Photo(models.Model):
+    STATUS_PENDING = "pending"
+    STATUS_READY = "ready"
+    STATUS_FAILED = "failed"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Processando"),
+        (STATUS_READY, "Pronta"),
+        (STATUS_FAILED, "Falha ao processar"),
+    ]
+
+    title = models.CharField("título", max_length=255)
+    folder = models.ForeignKey(
+        Folder, verbose_name="pasta", null=True, blank=True,
+        on_delete=models.CASCADE, related_name="photos",
+    )
+    file = models.FileField("arquivo", upload_to="photos/%Y/%m/", max_length=1000)
+    # Miniatura para grades (WebP) e prévia JPEG para formatos que o navegador não abre (HEIC, RAW, TIFF...)
+    thumbnail = models.ImageField("miniatura", upload_to="thumbs/", blank=True, max_length=500)
+    preview = models.ImageField("prévia", upload_to="previews/", blank=True, max_length=500)
+    width = models.PositiveIntegerField(null=True, blank=True)
+    height = models.PositiveIntegerField(null=True, blank=True)
+    size = models.BigIntegerField("tamanho (bytes)", default=0)
+    taken_at = models.DateTimeField("data da foto", null=True, blank=True)
+    camera = models.CharField("câmera", max_length=200, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    error = models.TextField(blank=True)
+    favorited_by = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="favorite_photos"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "foto"
+        verbose_name_plural = "fotos"
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        return reverse("library:photo_detail", args=[self.pk])
+
+    @property
+    def extension(self):
+        from pathlib import Path
+        return Path(self.file.name).suffix.lower()
+
+    @property
+    def format_label(self):
+        return self.extension.lstrip(".").upper()
+
+    @property
+    def is_library_file(self):
+        return self.file.name.startswith(f"{settings.LIBRARY_SUBDIR}/")
+
+    @property
+    def display_url(self):
+        """Imagem grande exibida no visualizador."""
+        if self.preview:
+            return self.preview.url
+        if self.extension in settings.IMAGE_BROWSER_EXTENSIONS:
+            return self.file.url
+        return self.thumbnail.url if self.thumbnail else ""
+
+    @property
+    def thumb_url(self):
+        if self.thumbnail:
+            return self.thumbnail.url
+        if self.extension == ".svg":
+            return self.file.url
+        return ""

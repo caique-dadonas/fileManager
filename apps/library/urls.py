@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import photo_views, views
 
 app_name = "library"
 
@@ -26,4 +26,13 @@ urlpatterns = [
     path("videos/<int:pk>/favorito/", views.video_favorite, name="video_favorite"),
     path("videos/<int:pk>/status/", views.video_status, name="video_status"),
     path("videos/<int:pk>/converter/", views.video_convert, name="video_convert"),
+    # Fotos
+    path("fotos/enviar/", photo_views.photo_upload, name="photo_upload"),
+    path("fotos/status/", photo_views.photo_status, name="photo_status"),
+    path("fotos/<int:pk>/", photo_views.photo_detail, name="photo_detail"),
+    path("fotos/<int:pk>/editar/", photo_views.photo_edit, name="photo_edit"),
+    path("fotos/<int:pk>/excluir/", photo_views.photo_delete, name="photo_delete"),
+    path("fotos/<int:pk>/favorito/", photo_views.photo_favorite, name="photo_favorite"),
+    path("fotos/<int:pk>/reprocessar/", photo_views.photo_reprocess, name="photo_reprocess"),
+    path("fotos/<int:pk>/baixar/", photo_views.photo_download, name="photo_download"),
 ]

@@ -3,6 +3,7 @@
 {% block title %}Início{% endblock %}
 
 {% block content %}
+{% if featured or recent_photos or recent %}
 {% if featured %}
   {% with hero=featured.0 %}
   <section class="hero" data-hero>
@@ -32,20 +33,35 @@
     {% endif %}
   </section>
   {% endwith %}
+{% endif %}
 
   {% include "partials/row.html" with title="Continue assistindo" items=continue_watching progress_items=True %}
   {% include "partials/row.html" with title="Adicionados recentemente" items=recent %}
   {% url 'library:favorites' as favorites_url %}
   {% include "partials/row.html" with title="Favoritos" items=favorites link=favorites_url %}
+  {% if recent_photos %}
+  <section class="row" data-row>
+    <header class="row__head">
+      <h2>Fotos recentes</h2>
+      <div class="row__controls">
+        <button type="button" class="icon-btn icon-btn--sm" data-row-prev aria-label="Anterior">{% include "partials/icon.html" with name="chevron-left" %}</button>
+        <button type="button" class="icon-btn icon-btn--sm" data-row-next aria-label="Próximo">{% include "partials/icon.html" with name="chevron-right" %}</button>
+      </div>
+    </header>
+    <div class="row__track row__track--photos" data-row-track>
+      {% for photo in recent_photos %}{% include "partials/photo_card.html" %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
   {% for folder, videos in folder_rows %}
     {% include "partials/row.html" with title=folder.name items=videos link=folder.get_absolute_url %}
   {% endfor %}
 {% else %}
   <section class="empty-state">
-    <h1>Sua videoteca está vazia</h1>
-    <p>Envie um vídeo pela interface ou coloque arquivos na pasta <code>library/</code> do projeto e escaneie a biblioteca.</p>
+    <h1>Sua biblioteca está vazia</h1>
+    <p>Envie vídeos e fotos pela interface ou coloque arquivos na pasta da biblioteca (<code>LIBRARY_PATH</code>) e escaneie.</p>
     <div class="empty-state__actions">
-      <a class="btn btn--primary" href="{% url 'library:video_upload' %}">{% include "partials/icon.html" with name="upload" %}Enviar vídeo</a>
+      <a class="btn btn--primary" href="{% url 'library:video_upload' %}">{% include "partials/icon.html" with name="upload" %}Enviar</a>
       {% if user.is_staff %}
       <form method="post" action="{% url 'library:library_scan' %}">
         {% csrf_token %}

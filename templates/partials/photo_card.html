@@ -1,0 +1,14 @@
+<a class="photo-card{% if photo.status == 'failed' %} is-failed{% endif %}" href="{{ photo.get_absolute_url }}" title="{{ photo.title }}"
+   {% if photo.status == 'pending' %}data-photo-pending="{{ photo.pk }}"{% endif %}>
+  {% if photo.thumb_url %}
+    <img src="{{ photo.thumb_url }}" alt="{{ photo.title }}" loading="lazy">
+  {% else %}
+    <span class="photo-card__placeholder">
+      {% if photo.status == "failed" %}
+        {% include "partials/icon.html" with name="image" %}<small>Falha</small>
+      {% else %}
+        <span class="spinner"></span>
+      {% endif %}
+    </span>
+  {% endif %}
+</a>

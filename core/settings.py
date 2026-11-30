@@ -108,6 +108,20 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 VIDEO_EXTENSIONS = {".mp4", ".m4v", ".webm", ".mkv", ".mov", ".avi", ".ogv"}
 
+# Imagens -------------------------------------------------------------------
+# Formatos que o navegador exibe direto (servimos o original)
+IMAGE_BROWSER_EXTENSIONS = {".jpg", ".jpeg", ".jfif", ".pjpeg", ".png", ".apng", ".gif", ".webp",
+                            ".avif", ".bmp", ".ico", ".svg"}
+# Lidos pelo Pillow / pillow-heif (geramos uma prévia JPEG)
+IMAGE_PILLOW_EXTENSIONS = {".heic", ".heif", ".hif", ".tif", ".tiff", ".tga", ".ppm", ".pgm", ".pbm",
+                           ".pnm", ".pcx", ".dds", ".psd", ".jp2", ".j2k", ".jpf", ".jpx", ".icns",
+                           ".qoi", ".sgi", ".rgb", ".xbm", ".dib", ".im", ".msp", ".blp", ".ras"}
+# Fotos RAW de câmera (rawpy / LibRaw)
+IMAGE_RAW_EXTENSIONS = {".dng", ".cr2", ".cr3", ".crw", ".nef", ".nrw", ".arw", ".srf", ".sr2", ".orf",
+                        ".rw2", ".raf", ".pef", ".srw", ".raw", ".rwl", ".3fr", ".erf", ".kdc", ".dcr",
+                        ".mrw", ".x3f", ".mos", ".iiq", ".fff"}
+IMAGE_EXTENSIONS = IMAGE_BROWSER_EXTENSIONS | IMAGE_PILLOW_EXTENSIONS | IMAGE_RAW_EXTENSIONS
+
 # Conversão automática para MP4 (executada pelo worker: manage.py run_worker)
 CONVERT_EXTENSIONS = {ext.lower() for ext in env_list("CONVERT_EXTENSIONS", ".mkv,.avi")}
 CONVERT_PRESET = os.environ.get("CONVERT_PRESET", "veryfast")

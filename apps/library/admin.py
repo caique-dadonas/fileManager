@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Folder, Video, WatchProgress
+from .models import Folder, Photo, Video, WatchProgress
 
 
 @admin.register(Folder)
@@ -21,3 +21,11 @@ class VideoAdmin(admin.ModelAdmin):
 @admin.register(WatchProgress)
 class WatchProgressAdmin(admin.ModelAdmin):
     list_display = ("user", "video", "position", "duration", "updated_at")
+
+
+@admin.register(Photo)
+class PhotoAdmin(admin.ModelAdmin):
+    list_display = ("title", "folder", "status", "width", "height", "taken_at", "created_at")
+    list_filter = ("status", "folder")
+    search_fields = ("title", "camera")
+    filter_horizontal = ("favorited_by",)

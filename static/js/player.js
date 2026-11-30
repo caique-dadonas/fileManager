@@ -47,16 +47,6 @@
       if (e.key === "f") document.fullscreenElement ? document.exitFullscreen() : video.requestFullscreen();
     });
 
-    // Favoritar
-    const favBtn = document.querySelector("[data-favorite]");
-    favBtn?.addEventListener("click", async () => {
-      const res = await window.ReelVault.post(favBtn.dataset.url);
-      if (res.ok) {
-        const json = await res.json();
-        favBtn.classList.toggle("is-favorite", json.favorite);
-      }
-    });
-
     // Capa: frame atual ou aleatória
     const preview = document.querySelector("[data-cover-preview]");
     const info = document.querySelector("[data-cover-info]");

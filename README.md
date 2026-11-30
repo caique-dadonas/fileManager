@@ -37,6 +37,16 @@ library/            sua biblioteca de vídeos (montada como somente leitura)
 data/               volume do Postgres e mídia enviada (criado na primeira subida)
 ```
 
+## Fotos
+
+Pastas podem misturar vídeos e fotos; use o filtro **Tudo / Vídeos / Fotos** dentro de cada pasta.
+
+Formatos aceitos: JPG, PNG, GIF, WebP, AVIF, BMP, ICO, SVG, **HEIC/HEIF** (iPhone), TIFF (inclusive 16-bit), PSD, JPEG 2000, TGA, QOI e outros lidos pelo Pillow, além de **RAW de câmera** (DNG, CR2, CR3, NEF, ARW, RAF, ORF, RW2, PEF, SRW...).
+
+O container `worker-photos` gera miniaturas (WebP) e, para formatos que o navegador não abre (HEIC, RAW, TIFF...), uma prévia JPEG. A rotação EXIF é aplicada e a data/câmera da foto são lidas automaticamente. Os originais nunca são alterados e podem ser baixados pelo visualizador.
+
+No visualizador: ← → (ou deslizar no celular) navegam, `i` mostra informações, clique/toque duplo dá zoom, Esc volta.
+
 ## Observações
 
 - Todo conteúdo (vídeos e capas) só é servido para usuários logados.

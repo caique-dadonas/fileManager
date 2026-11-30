@@ -3,3 +3,6 @@ psycopg[binary]>=3.2
 gunicorn>=23.0
 whitenoise>=6.7
 Pillow>=11.0
+pillow-heif>=1.0
+rawpy>=0.24
+numpy>=2.0

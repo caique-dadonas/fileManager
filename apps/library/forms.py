@@ -3,7 +3,7 @@ from pathlib import Path
 from django import forms
 from django.conf import settings
 
-from .models import Folder, Video
+from .models import Folder, Photo, Video
 
 
 class FolderChoiceField(forms.ModelChoiceField):
@@ -93,3 +93,20 @@ class VideoEditForm(StyledFormMixin, forms.ModelForm):
         model = Video
         fields = ["title", "description", "folder", "is_featured"]
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+
+
+class PhotoUploadForm(StyledFormMixin, forms.Form):
+    folder = FolderChoiceField(
+        queryset=Folder.objects.all(), required=False, label="Pasta", empty_label="— Raiz —"
+    )
+
+
+class PhotoEditForm(StyledFormMixin, forms.ModelForm):
+    folder = FolderChoiceField(
+        queryset=Folder.objects.all(), required=False, label="Pasta", empty_label="— Raiz —"
+    )
+
+    class Meta:
+        model = Photo
+        fields = ["title", "folder", "taken_at"]
+        widgets = {"taken_at": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")}

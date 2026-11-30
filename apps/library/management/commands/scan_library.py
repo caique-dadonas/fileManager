@@ -12,6 +12,6 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         stats = scan_library(generate_covers=not options["no_covers"])
         self.stdout.write(self.style.SUCCESS(
-            f"Pastas novas: {stats['folders']} | Vídeos novos: {stats['videos']} | "
+            f"Pastas novas: {stats['folders']} | Vídeos novos: {stats['videos']} | Fotos novas: {stats['photos']} | "
             f"Na fila de conversão: {stats['queued']} | Removidos: {stats['removed']}"
         ))

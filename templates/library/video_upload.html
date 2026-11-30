@@ -5,6 +5,7 @@
 
 {% block content %}
 <section class="panel panel--narrow">
+  {% include "partials/upload_tabs.html" with active="video" %}
   <h1 class="page-title">Enviar vídeo</h1>
 
   <form method="post" enctype="multipart/form-data" class="form" data-upload-form>

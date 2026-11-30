@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Editar {{ photo.title }}{% endblock %}
+{% block content %}
+<section class="panel panel--narrow">
+  <h1 class="page-title">Editar foto</h1>
+  {% if photo.thumb_url %}
+  <div class="cover-box">
+    <img class="cover-box__img" src="{{ photo.thumb_url }}" alt="">
+    <div class="cover-box__body">
+      <strong>{{ photo.format_label }}</strong>
+      <small>{% if photo.width %}{{ photo.width }} × {{ photo.height }} px · {% endif %}{{ photo.size|filesizeformat }}</small>
+    </div>
+  </div>
+  {% endif %}
+  <form method="post" class="form">
+    {% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <div class="form__actions">
+      <a class="btn btn--ghost" href="{{ photo.get_absolute_url }}">Cancelar</a>
+      <button type="submit" class="btn btn--primary">Salvar</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

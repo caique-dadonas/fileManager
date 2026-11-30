@@ -64,10 +64,50 @@
       row.querySelector("[data-row-next]")?.addEventListener("click", () => scroll(1));
     });
 
+    // Favoritar (vídeos e fotos)
+    document.querySelectorAll("[data-favorite]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const res = await window.ReelVault.post(btn.dataset.url);
+        if (res.ok) btn.classList.toggle("is-favorite", (await res.json()).favorite);
+      });
+    });
+
+    // Fotos ainda processando: troca o spinner pela miniatura quando ficar pronta
+    const pending = document.querySelectorAll("[data-photo-pending]");
+    if (pending.length) pollPhotos(pending);
+
     // Hero com destaques
     const hero = document.querySelector("[data-hero]");
     if (hero) initHero(hero);
   });
+
+  function pollPhotos(nodes) {
+    const cards = new Map(Array.from(nodes).map((el) => [el.dataset.photoPending, el]));
+    async function tick() {
+      try {
+        const ids = Array.from(cards.keys()).slice(0, 500).join(",");
+        const res = await fetch("/fotos/status/?ids=" + ids, { credentials: "same-origin" });
+        const json = await res.json();
+        json.photos.forEach((p) => {
+          if (p.status === "pending") return;
+          const card = cards.get(String(p.id));
+          if (!card) return;
+          cards.delete(String(p.id));
+          card.removeAttribute("data-photo-pending");
+          if (p.thumb) {
+            const img = document.createElement("img");
+            img.src = p.thumb;
+            img.alt = card.title;
+            card.replaceChildren(img);
+          } else {
+            card.classList.add("is-failed");
+          }
+        });
+      } catch (_) { /* tenta de novo */ }
+      if (cards.size) setTimeout(tick, 2500);
+    }
+    setTimeout(tick, 2000);
+  }
 
   function initHero(hero) {
     const items = Array.from(hero.querySelectorAll("[data-hero-item]"));

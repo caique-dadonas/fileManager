@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .forms import FolderForm, VideoEditForm, VideoUploadForm
-from .models import Folder, Video, WatchProgress
+from .models import Folder, Photo, Video, WatchProgress
 from .services.converter import queue_if_needed
 from .services.media import generate_cover, refresh_metadata, set_uploaded_cover
 from .services.scanner import scan_library
@@ -28,7 +28,7 @@ def _continue_watching(user, limit=12):
 # ---------------------------------------------------------------- Início
 @login_required
 def home(request):
-    featured = list(Video.objects.filter(is_featured=True).exclude(cover="")[:5])
+    featured = list(Video.objects.filter(is_featured=True, status=Video.STATUS_READY).exclude(cover="")[:5])
     if not featured:
         featured = list(Video.objects.exclude(cover="")[:5])
 
@@ -44,18 +44,34 @@ def home(request):
         "recent": Video.objects.select_related("folder")[:12],
         "folder_rows": folder_rows,
         "favorites": request.user.favorite_videos.all()[:12],
+        "recent_photos": Photo.objects.filter(status=Photo.STATUS_READY).select_related("folder")[:18],
         "nav": "home",
     })
 
 
 # ---------------------------------------------------------------- Pastas
+FILTERS = ("todos", "videos", "fotos")
+
+
 @login_required
 def folder_detail(request, pk=None):
     folder = get_object_or_404(Folder, pk=pk) if pk else None
+    kind = request.GET.get("tipo", "todos")
+    if kind not in FILTERS:
+        kind = "todos"
+
+    videos = Video.objects.filter(folder=folder).select_related("folder").order_by("title")
+    photos = Photo.objects.filter(folder=folder).order_by("taken_at", "title", "pk")
+    counts = {"videos": videos.count(), "fotos": photos.count()}
+    counts["todos"] = counts["videos"] + counts["fotos"]
+
     return render(request, "library/folder_detail.html", {
         "folder": folder,
         "subfolders": Folder.objects.filter(parent=folder),
-        "videos": Video.objects.filter(folder=folder).select_related("folder"),
+        "videos": videos if kind in ("todos", "videos") else Video.objects.none(),
+        "photos": photos if kind in ("todos", "fotos") else Photo.objects.none(),
+        "kind": kind,
+        "counts": counts,
         "nav": "folders",
     })
 
@@ -92,7 +108,8 @@ def folder_delete(request, pk):
         return redirect(parent or "library:folders")
     return render(request, "library/confirm_delete.html", {
         "object": folder,
-        "warning": "Todas as subpastas e vídeos enviados dentro dela também serão apagados.",
+        "warning": "Todas as subpastas, vídeos e fotos dentro dela também serão removidos "
+                   "(arquivos da biblioteca original nunca são apagados).",
         "cancel_url": folder.get_absolute_url(),
     })
 
@@ -265,7 +282,8 @@ def favorites(request):
     return render(request, "library/video_list.html", {
         "title": "Favoritos",
         "videos": request.user.favorite_videos.select_related("folder"),
-        "empty": "Você ainda não favoritou nenhum vídeo.",
+        "photos": request.user.favorite_photos.select_related("folder"),
+        "empty": "Você ainda não favoritou nada.",
         "nav": "favorites",
     })
 
@@ -275,13 +293,16 @@ def search(request):
     q = request.GET.get("q", "").strip()
     videos = Video.objects.none()
     folders = Folder.objects.none()
+    photos = Photo.objects.none()
     if q:
         videos = Video.objects.filter(Q(title__icontains=q) | Q(description__icontains=q)).select_related("folder")
         folders = Folder.objects.filter(name__icontains=q)
+        photos = Photo.objects.filter(Q(title__icontains=q) | Q(camera__icontains=q))[:200]
     return render(request, "library/video_list.html", {
         "title": f"Resultados para “{q}”" if q else "Buscar",
         "videos": videos,
         "folders": folders,
+        "photos": photos,
         "q": q,
         "empty": "Nada encontrado.",
     })
@@ -293,7 +314,8 @@ def library_scan(request):
     stats = scan_library()
     messages.success(
         request,
-        f"Biblioteca escaneada: {stats['videos']} vídeo(s) e {stats['folders']} pasta(s) novos, "
+        f"Biblioteca escaneada: {stats['videos']} vídeo(s), {stats['photos']} foto(s) e "
+        f"{stats['folders']} pasta(s) novos, "
         f"{stats['queued']} na fila de conversão, {stats['removed']} removido(s).",
     )
     return redirect("library:folders")

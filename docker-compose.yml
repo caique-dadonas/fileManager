@@ -35,4 +35,11 @@ services:
     <<: *app
     environment:
       SKIP_SETUP: "1"
-    command: ["python", "manage.py", "run_worker"]
+    command: ["python", "manage.py", "run_worker", "--queue", "videos"]
+
+  # Gera miniaturas/prévias de fotos (HEIC, RAW, TIFF...) em segundo plano
+  worker-photos:
+    <<: *app
+    environment:
+      SKIP_SETUP: "1"
+    command: ["python", "manage.py", "run_worker", "--queue", "photos", "--interval", "2"]
