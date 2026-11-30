@@ -11,7 +11,7 @@ from .models import Folder, Photo, Video, WatchProgress
 from .services import files as trash
 from .services.converter import queue_if_needed
 from .services.files import abs_path, move_file_to_folder, rename_folder_on_disk
-from .services.media import generate_cover, refresh_metadata, set_uploaded_cover
+from .services.media import generate_cover, probe_dimensions, refresh_metadata, set_uploaded_cover
 from .services.scanner import scan_library
 
 
@@ -128,6 +128,10 @@ def folder_delete(request, pk):
 @login_required
 def video_detail(request, pk):
     video = get_object_or_404(Video.objects.select_related("folder"), pk=pk)
+    if video.width is None and video.is_ready:
+        video.width, video.height = probe_dimensions(video.stream_path)
+        if video.width:
+            Video.objects.filter(pk=video.pk).update(width=video.width, height=video.height)
     progress = WatchProgress.objects.filter(user=request.user, video=video).first()
     related = Video.objects.filter(folder=video.folder).exclude(pk=video.pk)[:12]
     return render(request, "library/video_detail.html", {

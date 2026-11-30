@@ -16,7 +16,7 @@ from django.db import transaction
 
 from ..models import Video
 from .files import available_path, move_to_trash, rel
-from .media import probe_duration
+from .media import probe_dimensions, probe_duration
 
 logger = logging.getLogger(__name__)
 
@@ -172,6 +172,7 @@ def convert_video(video):
     video.conversion_progress = 100
     video.conversion_error = ""
     video.size = final_path.stat().st_size
+    video.width, video.height = probe_dimensions(str(final_path))
     video.save()
     logger.info("Vídeo #%s convertido: %s (original na lixeira)", video.pk, video.file.name)
     return True

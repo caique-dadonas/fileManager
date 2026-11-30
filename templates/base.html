@@ -13,7 +13,7 @@
   <script src="{% static 'js/main.js' %}" defer></script>
   {% block extra_js %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <div class="backdrop" aria-hidden="true"></div>
 
   <div class="shell">

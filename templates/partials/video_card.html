@@ -1,7 +1,8 @@
 {% load static library_extras %}
-<a class="card{% if compact %} card--compact{% endif %}" href="{{ video.get_absolute_url }}">
+<a class="card{% if compact %} card--compact{% endif %}{% if video.is_vertical %} card--vertical{% endif %}" href="{{ video.get_absolute_url }}">
   <div class="card__media">
-    <img src="{% if video.cover %}{{ video.cover.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="" loading="lazy">
+    {% if video.is_vertical and video.cover %}<img class="card__backdrop" src="{{ video.cover.url }}" alt="" aria-hidden="true" loading="lazy">{% endif %}
+    <img class="card__img" src="{% if video.cover %}{{ video.cover.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="" loading="lazy">
     <span class="card__play">{% include "partials/icon.html" with name="play" %}</span>
     {% if video.status != "ready" %}<span class="badge badge--{{ video.status }}">{{ video.get_status_display }}</span>{% endif %}
     <div class="card__overlay">

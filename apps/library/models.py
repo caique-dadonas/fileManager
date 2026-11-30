@@ -115,6 +115,9 @@ class Video(models.Model):
     cover_second = models.FloatField("segundo da capa", null=True, blank=True)
     duration = models.FloatField("duração (s)", null=True, blank=True)
     size = models.BigIntegerField("tamanho (bytes)", default=0)
+    # Dimensões de exibição (já considerando rotação de vídeos de celular)
+    width = models.PositiveIntegerField(null=True, blank=True)
+    height = models.PositiveIntegerField(null=True, blank=True)
     is_featured = models.BooleanField("destaque na página inicial", default=False)
     favorited_by = models.ManyToManyField(
         settings.AUTH_USER_MODEL, blank=True, related_name="favorite_videos"
@@ -136,6 +139,10 @@ class Video(models.Model):
     @property
     def is_ready(self):
         return self.status == self.STATUS_READY
+
+    @property
+    def is_vertical(self):
+        return bool(self.width and self.height and self.height > self.width)
 
     @property
     def stream_path(self):

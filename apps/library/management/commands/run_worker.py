@@ -29,6 +29,7 @@ class Command(BaseCommand):
             # Conversões interrompidas (container reiniciado) voltam para a fila
             interrupted = Video.objects.filter(status=Video.STATUS_CONVERTING).update(status=Video.STATUS_PENDING)
             queued = queue_pending_conversions()
+            self.backfill_dimensions()
             self.stdout.write(f"[worker] vídeos: {queued} enfileirado(s), {interrupted} retomado(s)")
         if do_photos:
             pending = Photo.objects.filter(status=Photo.STATUS_PENDING).count()
@@ -59,6 +60,14 @@ class Command(BaseCommand):
             if options["once"]:
                 return
             time.sleep(options["interval"])
+
+    def backfill_dimensions(self):
+        """Vídeos cadastrados antes de existir largura/altura (para detectar verticais)."""
+        from apps.library.services.media import probe_dimensions
+        for video in Video.objects.filter(width__isnull=True):
+            width, height = probe_dimensions(video.file.path)
+            if width:
+                Video.objects.filter(pk=video.pk).update(width=width, height=height)
 
     def wait_for_database(self):
         """Aguarda as migrações terem sido aplicadas pelo container web."""

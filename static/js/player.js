@@ -38,6 +38,37 @@
     video.addEventListener("ended", () => saveProgress(true));
     window.addEventListener("pagehide", () => saveProgress(true));
 
+    // Proporção real do vídeo (vertical 9:16, 3:4, horizontal 16:9...)
+    const box = document.querySelector("[data-player-box]");
+    const isVertical = () => video.videoHeight > video.videoWidth;
+    video.addEventListener("loadedmetadata", () => {
+      if (!video.videoWidth || !video.videoHeight) return;
+      video.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+      box?.classList.toggle("player--vertical", isVertical());
+      box?.parentElement.classList.toggle("player-layout--vertical", isVertical());
+    });
+
+    // Tela cheia: trava a orientação conforme o vídeo (Android/Chrome; iOS ignora)
+    const lock = () => {
+      if (!screen.orientation?.lock) return;
+      screen.orientation.lock(isVertical() ? "portrait" : "landscape").catch(() => {});
+    };
+    document.addEventListener("fullscreenchange", () => {
+      if (document.fullscreenElement) lock();
+      else screen.orientation?.unlock?.();
+    });
+
+    // Celular girado para deitado com vídeo horizontal tocando: entra em tela cheia
+    const landscape = window.matchMedia("(orientation: landscape) and (max-height: 520px)");
+    landscape.addEventListener("change", (e) => {
+      if (e.matches && !video.paused && !isVertical() && !document.fullscreenElement) {
+        if (video.requestFullscreen) video.requestFullscreen().catch(() => {});
+        else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      } else if (!e.matches && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
     // Atalhos de teclado
     document.addEventListener("keydown", (e) => {
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;

@@ -1,19 +1,22 @@
 {% extends "base.html" %}
 {% load static library_extras %}
 {% block title %}{{ video.title }}{% endblock %}
+{% block body_class %}page-video{% endblock %}
 {% block extra_js %}
 <script src="{% static 'js/player.js' %}" defer></script>
 {% if not video.is_ready %}<script src="{% static 'js/convert.js' %}" defer></script>{% endif %}
 {% endblock %}
 
 {% block content %}
-<section class="player-layout">
+<section class="player-layout{% if video.is_vertical %} player-layout--vertical{% endif %}">
   {% if video.is_ready %}
-  <div class="player">
+  <div class="player{% if video.is_vertical %} player--vertical{% endif %}" data-player-box>
+    {% if video.cover %}<img class="player__backdrop" src="{{ video.cover.url }}" alt="" aria-hidden="true">{% endif %}
     <video class="player__video" controls preload="metadata" playsinline
            src="{% url 'streaming:video' video.pk %}"
            poster="{% if video.cover %}{{ video.cover.url }}{% endif %}"
            data-player
+           {% if video.width %}data-width="{{ video.width }}" data-height="{{ video.height }}"{% endif %}
            data-resume="{{ resume|stringformat:'f' }}"
            data-progress-url="{% url 'library:video_progress' video.pk %}">
     </video>

@@ -1,4 +1,5 @@
 """Metadados e geração de capas usando ffprobe/ffmpeg."""
+import json
 import logging
 import os
 import random
@@ -21,6 +22,32 @@ def probe_duration(path):
     except (ValueError, subprocess.SubprocessError, OSError):
         logger.warning("Não foi possível ler a duração de %s", path)
         return None
+
+
+def probe_dimensions(path):
+    """(largura, altura) de exibição, trocando os lados quando o vídeo tem rotação de 90°/270°."""
+    try:
+        result = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "stream=width,height:stream_tags=rotate:stream_side_data=rotation",
+             "-of", "json", path],
+            capture_output=True, text=True, timeout=60,
+        )
+        stream = json.loads(result.stdout or "{}").get("streams", [{}])[0]
+    except (ValueError, IndexError, subprocess.SubprocessError, OSError):
+        return None, None
+    width, height = stream.get("width"), stream.get("height")
+    if not width or not height:
+        return None, None
+    rotation = stream.get("tags", {}).get("rotate")
+    for side in stream.get("side_data_list", []):
+        rotation = side.get("rotation", rotation)
+    try:
+        if abs(int(float(rotation or 0))) % 180 == 90:
+            width, height = height, width
+    except ValueError:
+        pass
+    return width, height
 
 
 def extract_frame(path, second):
@@ -49,8 +76,9 @@ def refresh_metadata(video, save=True):
     path = video.file.path
     video.size = os.path.getsize(path) if os.path.exists(path) else 0
     video.duration = probe_duration(path)
+    video.width, video.height = probe_dimensions(path)
     if save:
-        video.save(update_fields=["size", "duration", "updated_at"])
+        video.save(update_fields=["size", "duration", "width", "height", "updated_at"])
 
 
 def generate_cover(video, second=None):
