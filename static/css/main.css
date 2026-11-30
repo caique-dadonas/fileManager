@@ -709,15 +709,16 @@ select.input option { background: #1b1d1c; }
    ========================================================= */
 .viewer-page { background: #000; overflow: hidden; }
 .viewer {
-  position: fixed; inset: 0;
-  display: grid; grid-template-columns: 1fr 0; grid-template-rows: auto 1fr;
+  position: fixed; inset: 0; overflow: hidden;
+  /* minmax(0, ...) impede que um título longo alargue a coluna além da tela */
+  display: grid; grid-template-columns: minmax(0, 1fr) 0; grid-template-rows: auto minmax(0, 1fr);
   background: #000;
   transition: grid-template-columns .25s ease;
 }
-.viewer.is-info-open { grid-template-columns: 1fr 320px; }
+.viewer.is-info-open { grid-template-columns: minmax(0, 1fr) 320px; }
 
 .viewer__bar {
-  grid-column: 1 / -1;
+  grid-column: 1 / -1; min-width: 0;
   display: flex; align-items: center; gap: 12px;
   padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
   background: linear-gradient(180deg, rgba(0, 0, 0, .85), rgba(0, 0, 0, .4));
@@ -726,7 +727,7 @@ select.input option { background: #1b1d1c; }
 .viewer__title { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
 .viewer__title strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
 .viewer__title small { color: var(--muted); font-size: 12px; }
-.viewer__actions { display: flex; gap: 2px; }
+.viewer__actions { display: flex; gap: 2px; flex-shrink: 0; }
 .viewer__actions .when-on { display: none; }
 .viewer__actions .is-favorite .when-on { display: inline; color: var(--accent); }
 .viewer__actions .is-favorite .when-off { display: none; }
@@ -782,7 +783,7 @@ select.input option { background: #1b1d1c; }
   .segmented { display: flex; width: 100%; }
   .segmented__item { flex: 1; justify-content: center; padding: 9px 6px; font-size: 13px; gap: 6px; }
 
-  .viewer, .viewer.is-info-open { grid-template-columns: 1fr; }
+  .viewer, .viewer.is-info-open { grid-template-columns: minmax(0, 1fr); }
   .viewer__actions .icon-btn { width: 36px; height: 36px; }
   .viewer__nav { display: none; }
   .viewer__info {
