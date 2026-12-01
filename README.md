@@ -32,13 +32,17 @@ O Caddy cria uma autoridade certificadora própria (em `data/caddy`, guarde com 
 
 Se você mudar o IP do servidor, atualize `HTTPS_HOSTS` e rode `docker compose up -d` (o certificado raiz continua o mesmo, não precisa reinstalar).
 
-## Como adicionar vídeos
+## Como adicionar vídeos e fotos
 
-1. **Pela interface** — botão *Enviar vídeo*. Na hora do envio você escolhe a capa:
+1. **Em lote** — *Enviar → Arquivos / ZIP*: vários vídeos e fotos de uma vez, ou arquivos `.zip`.
+   O ZIP é extraído direto na pasta escolhida (mantendo as subpastas internas; `__MACOSX`, ocultos e
+   formatos não suportados são ignorados) e não fica guardado. Opção *Separar em subpastas* coloca
+   tudo em `Fotos/` e `Vídeos/`. Vídeos recebem capa de um segundo aleatório.
+2. **Vídeo com capa** — *Enviar → Vídeo com capa*, um vídeo por vez, escolhendo a capa:
    - frame em um **segundo aleatório** (padrão);
    - frame em um **segundo específico**;
    - **upload** de uma imagem sua.
-2. **Pela biblioteca** — coloque arquivos/pastas direto na pasta `LIBRARY_PATH` (Finder, SMB...) e clique em *Escanear biblioteca* na tela de Pastas (ou rode `docker compose exec web python manage.py scan_library`). A estrutura de diretórios vira a estrutura de pastas da plataforma e cada vídeo recebe uma capa de um segundo aleatório.
+3. **Pela biblioteca** — coloque arquivos/pastas direto na pasta `LIBRARY_PATH` (Finder, SMB...) e clique em *Escanear biblioteca* na tela de Pastas (ou rode `docker compose exec web python manage.py scan_library`). A estrutura de diretórios vira a estrutura de pastas da plataforma e cada vídeo recebe uma capa de um segundo aleatório.
 
 ## Onde ficam os arquivos
 

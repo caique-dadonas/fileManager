@@ -1,8 +1,8 @@
 <nav class="segmented segmented--block" aria-label="Tipo de envio">
-  <a class="segmented__item{% if active == 'video' %} is-active{% endif %}" href="{% url 'library:video_upload' %}{% if request.GET.folder %}?folder={{ request.GET.folder }}{% endif %}">
-    {% include "partials/icon.html" with name="film" %}Vídeo
+  <a class="segmented__item{% if active == 'photos' %} is-active{% endif %}" href="{% url 'library:upload' %}{% if request.GET.folder %}?folder={{ request.GET.folder }}{% endif %}">
+    {% include "partials/icon.html" with name="upload" %}Arquivos / ZIP
   </a>
-  <a class="segmented__item{% if active == 'photos' %} is-active{% endif %}" href="{% url 'library:photo_upload' %}{% if request.GET.folder %}?folder={{ request.GET.folder }}{% endif %}">
-    {% include "partials/icon.html" with name="image" %}Fotos
+  <a class="segmented__item{% if active == 'video' %} is-active{% endif %}" href="{% url 'library:video_upload' %}{% if request.GET.folder %}?folder={{ request.GET.folder }}{% endif %}">
+    {% include "partials/icon.html" with name="film" %}Vídeo com capa
   </a>
 </nav>

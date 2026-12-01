@@ -61,7 +61,7 @@
     <h1>Sua biblioteca está vazia</h1>
     <p>Envie vídeos e fotos pela interface ou coloque arquivos na pasta da biblioteca (<code>LIBRARY_PATH</code>) e escaneie.</p>
     <div class="empty-state__actions">
-      <a class="btn btn--primary" href="{% url 'library:video_upload' %}">{% include "partials/icon.html" with name="upload" %}Enviar</a>
+      <a class="btn btn--primary" href="{% url 'library:upload' %}">{% include "partials/icon.html" with name="upload" %}Enviar</a>
       {% if user.is_staff %}
       <form method="post" action="{% url 'library:library_scan' %}">
         {% csrf_token %}

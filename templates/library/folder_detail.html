@@ -17,7 +17,7 @@
 
   <div class="page-actions">
     <a class="btn btn--ghost" href="{% url 'library:folder_create' %}{% if folder %}?parent={{ folder.pk }}{% endif %}">{% include "partials/icon.html" with name="plus" %}Nova pasta</a>
-    <a class="btn btn--ghost" href="{% url 'library:photo_upload' %}{% if folder %}?folder={{ folder.pk }}{% endif %}">{% include "partials/icon.html" with name="image" %}Enviar fotos</a>
+    <a class="btn btn--ghost" href="{% url 'library:upload' %}{% if folder %}?folder={{ folder.pk }}{% endif %}">{% include "partials/icon.html" with name="upload" %}Enviar arquivos</a>
     <a class="btn btn--primary" href="{% url 'library:video_upload' %}{% if folder %}?folder={{ folder.pk }}{% endif %}">{% include "partials/icon.html" with name="film" %}Enviar vídeo</a>
     {% if folder %}
       <a class="icon-btn" href="{% url 'library:folder_edit' folder.pk %}" title="Editar pasta">{% include "partials/icon.html" with name="edit" %}</a>

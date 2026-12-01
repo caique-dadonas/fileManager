@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .forms import PhotoEditForm, PhotoUploadForm
 from .models import Photo
 from .services.files import move_file_to_folder
-from .services.photos import is_image
+from .services.importer import ImportErrorMessage, import_upload
 
 PHOTO_ORDER = ("taken_at", "title", "pk")
 
@@ -52,36 +52,58 @@ def photo_detail(request, pk):
 
 @login_required
 def photo_upload(request):
-    """Aceita várias imagens de uma vez (o JS envia uma por requisição para mostrar progresso)."""
+    """Envio em lote de fotos, vídeos e ZIPs (o JS manda um arquivo por requisição)."""
     form = PhotoUploadForm(request.POST or None, initial={"folder": request.GET.get("folder")})
     if request.method == "POST":
         files = request.FILES.getlist("files")
         if form.is_valid() and files:
             folder = form.cleaned_data["folder"]
-            created, rejected = [], []
+            separate = form.cleaned_data["separate"]
+            total = {"photos": 0, "videos": 0, "queued": 0, "skipped": 0}
+            errors = []
             for upload in files:
-                if not is_image(upload.name):
-                    rejected.append(upload.name)
+                try:
+                    result = import_upload(upload, folder, separate)
+                except ImportErrorMessage as exc:
+                    errors.append(f"{upload.name}: {exc}")
                     continue
-                photo = Photo(title=Path(upload.name).stem, folder=folder)
-                photo.file.save(upload.name, upload, save=False)
-                photo.size = upload.size
-                photo.save()
-                created.append(photo.pk)
+                for key in total:
+                    total[key] += result[key]
 
+            ok = bool(total["photos"] or total["videos"])
             if _is_ajax(request):
-                status = 200 if created else 400
-                return JsonResponse({"ok": bool(created), "created": created, "rejected": rejected}, status=status)
-            if created:
-                messages.success(request, f"{len(created)} foto(s) enviada(s). As miniaturas aparecem em instantes.")
-            if rejected:
-                messages.error(request, f"Formato não suportado: {', '.join(rejected[:5])}")
-            return redirect(_folder_url(folder))
+                return JsonResponse({"ok": ok, **total, "errors": errors}, status=200 if ok else 400)
+            if ok:
+                messages.success(request, _summary_text(total))
+            for error in errors[:5]:
+                messages.error(request, error)
+            return redirect(_upload_redirect(folder, separate, total))
         if _is_ajax(request):
-            return JsonResponse({"ok": False, "rejected": [], "error": "Selecione ao menos uma imagem."}, status=400)
+            return JsonResponse({"ok": False, "errors": ["Selecione ao menos um arquivo."]}, status=400)
 
-    accept = ",".join(sorted(settings.IMAGE_EXTENSIONS)) + ",image/*"
+    accept = ",".join(sorted(settings.IMAGE_EXTENSIONS | settings.VIDEO_EXTENSIONS | {".zip"}))
+    accept += ",image/*,video/*,application/zip"
     return render(request, "library/photo_upload.html", {"form": form, "accept": accept, "nav": "upload"})
+
+
+def _summary_text(total):
+    parts = []
+    if total["photos"]:
+        parts.append(f"{total['photos']} foto(s)")
+    if total["videos"]:
+        parts.append(f"{total['videos']} vídeo(s)")
+    text = " e ".join(parts) + " enviado(s)."
+    if total["queued"]:
+        text += f" {total['queued']} na fila de conversão para MP4."
+    if total["skipped"]:
+        text += f" {total['skipped']} arquivo(s) ignorado(s) (formato não suportado)."
+    return text
+
+
+def _upload_redirect(folder, separate, total):
+    tipo = "fotos" if not total["videos"] else "videos" if not total["photos"] else "todos"
+    base = folder.get_absolute_url() if folder else reverse("library:folders")
+    return base if separate else f"{base}?tipo={tipo}"
 
 
 @login_required

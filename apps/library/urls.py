@@ -32,6 +32,7 @@ urlpatterns = [
     path("lixeira/<str:batch_id>/restaurar/", views.trash_restore, name="trash_restore"),
     path("lixeira/<str:batch_id>/excluir/", views.trash_purge, name="trash_purge"),
     # Fotos
+    path("enviar/", photo_views.photo_upload, name="upload"),
     path("fotos/enviar/", photo_views.photo_upload, name="photo_upload"),
     path("fotos/status/", photo_views.photo_status, name="photo_status"),
     path("fotos/<int:pk>/", photo_views.photo_detail, name="photo_detail"),

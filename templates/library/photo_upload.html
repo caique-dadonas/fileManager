@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Enviar fotos{% endblock %}
+{% block title %}Enviar arquivos{% endblock %}
 {% block extra_js %}<script src="{% static 'js/photo-upload.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <section class="panel panel--narrow">
   {% include "partials/upload_tabs.html" with active="photos" %}
-  <h1 class="page-title">Enviar fotos</h1>
-  <p class="page-desc">JPG, PNG, HEIC/HEIF (iPhone), AVIF, WebP, GIF, TIFF, BMP, PSD, SVG e RAW de câmera (DNG, CR2, CR3, NEF, ARW, RAF, ORF, RW2...).</p>
+  <h1 class="page-title">Enviar arquivos</h1>
+  <p class="page-desc">Selecione vários vídeos e fotos de uma vez, ou um <strong>.zip</strong>: ele é extraído direto na pasta, mantendo as subpastas, e o ZIP não fica guardado. Vídeos recebem capa de um segundo aleatório.</p>
 
   <form method="post" enctype="multipart/form-data" class="form" data-photo-upload>
     {% csrf_token %}
@@ -15,9 +15,9 @@
 
     <label class="dropzone" data-dropzone>
       <input type="file" name="files" multiple accept="{{ accept }}" data-photo-input>
-      {% include "partials/icon.html" with name="image" cls="dropzone__icon" %}
-      <strong>Toque para escolher ou arraste as imagens aqui</strong>
-      <small data-photo-summary>Você pode selecionar várias de uma vez</small>
+      {% include "partials/icon.html" with name="upload" cls="dropzone__icon" %}
+      <strong>Toque para escolher ou arraste aqui</strong>
+      <small data-photo-summary>Fotos, vídeos e ZIP · vários de uma vez</small>
     </label>
 
     <div class="upload-progress is-hidden" data-upload-progress>
@@ -27,7 +27,7 @@
     <ul class="upload-list" data-upload-list></ul>
 
     <div class="form__actions">
-      <a class="btn btn--ghost" href="{% url 'library:folders' %}">Cancelar</a>
+      <a class="btn btn--ghost" href="{% url 'library:folders' %}" data-upload-cancel>Cancelar</a>
       <button type="submit" class="btn btn--primary" data-upload-submit>{% include "partials/icon.html" with name="upload" %}Enviar</button>
     </div>
   </form>

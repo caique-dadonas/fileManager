@@ -32,7 +32,7 @@
         <a class="nav__item{% if nav == 'favorites' %} is-active{% endif %}" href="{% url 'library:favorites' %}">
           {% include "partials/icon.html" with name="heart" %}<span>Favoritos</span>
         </a>
-        <a class="nav__item{% if nav == 'upload' %} is-active{% endif %}" href="{% url 'library:video_upload' %}">
+        <a class="nav__item{% if nav == 'upload' %} is-active{% endif %}" href="{% url 'library:upload' %}">
           {% include "partials/icon.html" with name="upload" %}<span>Enviar</span>
         </a>
         <a class="nav__item nav__item--desktop{% if nav == 'trash' %} is-active{% endif %}" href="{% url 'library:trash' %}">
@@ -63,7 +63,7 @@
         </form>
 
         <div class="topbar__actions">
-          <a class="btn btn--ghost" href="{% url 'library:video_upload' %}">{% include "partials/icon.html" with name="upload" %}<span>Enviar</span></a>
+          <a class="btn btn--ghost" href="{% url 'library:upload' %}">{% include "partials/icon.html" with name="upload" %}<span>Enviar</span></a>
 
           <div class="user" data-dropdown>
             <button type="button" class="user__chip" data-dropdown-toggle>

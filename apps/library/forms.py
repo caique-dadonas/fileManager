@@ -102,8 +102,13 @@ class VideoEditForm(StyledFormMixin, forms.ModelForm):
 
 
 class PhotoUploadForm(StyledFormMixin, forms.Form):
+    """Envio em lote: fotos, vídeos e ZIPs."""
     folder = FolderChoiceField(
         queryset=Folder.objects.all(), required=False, label="Pasta", empty_label="— Raiz —"
+    )
+    separate = forms.BooleanField(
+        label="Separar em subpastas “Fotos” e “Vídeos”", required=False, initial=True,
+        help_text="As pastas internas do ZIP são mantidas dentro de cada uma.",
     )
 
 
