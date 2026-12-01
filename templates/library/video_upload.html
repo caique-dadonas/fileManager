@@ -6,7 +6,8 @@
 {% block content %}
 <section class="panel panel--narrow">
   {% include "partials/upload_tabs.html" with active="video" %}
-  <h1 class="page-title">Enviar vídeo</h1>
+  <h1 class="page-title">Enviar vídeos</h1>
+  <p class="page-desc">Selecione um ou vários vídeos de uma vez. A capa escolhida abaixo vale para todos.</p>
 
   <form method="post" enctype="multipart/form-data" class="form" data-upload-form>
     {% csrf_token %}
@@ -50,6 +51,7 @@
       <div class="progress progress--lg"><span class="progress__bar" data-upload-bar></span></div>
       <small data-upload-label>0%</small>
     </div>
+    <ul class="upload-list" data-upload-list></ul>
 
     <div class="form__actions">
       <a class="btn btn--ghost" href="{% url 'library:folders' %}">Cancelar</a>

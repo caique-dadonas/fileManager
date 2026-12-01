@@ -21,6 +21,14 @@ class StyledFormMixin:
             widget.attrs.setdefault("class", "input")
 
 
+class MultiSelectFileInput(forms.ClearableFileInput):
+    """Permite escolher vários arquivos; o JS envia um por requisição (o servidor lê só um)."""
+    allow_multiple_selected = True
+
+    def value_from_datadict(self, data, files, name):
+        return files.get(name)
+
+
 class FolderForm(StyledFormMixin, forms.ModelForm):
     parent = FolderChoiceField(
         queryset=Folder.objects.all(), required=False, label="Dentro de", empty_label="— Raiz —"
@@ -63,13 +71,13 @@ class VideoUploadForm(StyledFormMixin, forms.ModelForm):
         fields = ["title", "description", "folder", "file", "is_featured"]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
-            "file": forms.ClearableFileInput(attrs={"accept": "video/*"}),
+            "file": MultiSelectFileInput(attrs={"accept": "video/*"}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["title"].required = False
-        self.fields["title"].help_text = "Em branco = nome do arquivo"
+        self.fields["title"].help_text = "Em branco = nome do arquivo. Com vários vídeos, cada um usa o nome do próprio arquivo."
 
     def clean_file(self):
         file = self.cleaned_data["file"]

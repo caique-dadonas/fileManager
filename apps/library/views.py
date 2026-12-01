@@ -161,10 +161,12 @@ def video_upload(request):
             else:
                 generate_cover(video)
 
-            if queue_if_needed(video):
-                messages.success(request, f"“{video.title}” enviado e na fila de conversão para MP4.")
-            else:
-                messages.success(request, f"“{video.title}” enviado.")
+            queued = queue_if_needed(video)
+            if not request.POST.get("batch"):  # em lote o JS mostra o resumo
+                if queued:
+                    messages.success(request, f"“{video.title}” enviado e na fila de conversão para MP4.")
+                else:
+                    messages.success(request, f"“{video.title}” enviado.")
             if _is_ajax(request):
                 return JsonResponse({"ok": True, "redirect": video.get_absolute_url()})
             return redirect(video)
